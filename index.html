@@ -1508,6 +1508,58 @@
         .lcat-bar { height: 7px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin-top: 5px; }
         .lcat-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #E2566A, #FFB9A6); transform-origin: left; animation: growX 1s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: var(--d); }
 
+        /* ---- สรุปรายรับ–รายจ่าย (กราฟวงกลม) ---- */
+        :root, :root[data-theme="dark"] { --pc1: #338ced; --pc2: #e76624; --pc3: #00a888; --pc4: #d28e05; --pc5: #e24d8b; --pc6: #0aac23; --pc0: #5B6372; }
+        :root[data-theme="light"], :root[data-theme="comfort"] { --pc1: #257de0; --pc2: #f47230; --pc3: #00b894; --pc4: #f2a600; --pc5: #ee7fac; --pc6: #008a17; --pc0: #A3AAB6; }
+        .pie-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 14px; }
+        .pie-mode button { text-align: left; padding: 10px 12px; border-radius: 13px; background: var(--surface-2); border: 1.5px solid transparent; transition: border-color .2s, background .2s; }
+        .pie-mode button small { display: block; font-size: 11.5px; color: var(--text-3); }
+        .pie-mode button b { display: block; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 1px; }
+        .pie-mode button.on { background: var(--surface); border-color: var(--line-2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+        .pie-mode button[data-m="out"].on { border-color: color-mix(in srgb, var(--red) 55%, transparent); }
+        .pie-mode button[data-m="in"].on { border-color: color-mix(in srgb, var(--green) 55%, transparent); }
+        .pie-body { display: grid; grid-template-columns: 188px minmax(0, 1fr); gap: 18px; align-items: start; }
+        .pie-wrap { position: relative; width: 188px; aspect-ratio: 1; }
+        .pie-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+        .pie-wrap circle { fill: none; stroke-width: 15; transition: stroke-width .2s, opacity .2s; cursor: pointer; }
+        .pie-wrap circle.track { stroke: var(--surface-2); cursor: default; }
+        .pie-wrap circle.hit { stroke: transparent; stroke-width: 26; }
+        .pie-wrap.has-sel circle.seg { opacity: .32; }
+        .pie-wrap.has-sel circle.seg.sel { opacity: 1; stroke-width: 19; }
+        .pie-c { position: absolute; inset: 22%; display: grid; place-content: center; text-align: center; pointer-events: none; }
+        .pie-c span { font-size: 11.5px; color: var(--text-3); max-width: 104px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0 auto; }
+        .pie-c b { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.25; }
+        .pie-c small { font-size: 11.5px; color: var(--text-2); }
+        .pie-legend { display: grid; gap: 2px; max-height: 440px; overflow-y: auto; margin-right: -4px; padding-right: 4px; }
+        .pl-row { display: grid; grid-template-columns: 10px 24px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 6px; border-radius: 10px; text-align: left; width: 100%; font-size: 13px; transition: background .15s, opacity .15s; }
+        .pl-row:hover, .pl-row.sel { background: var(--surface-2); }
+        .pie-legend.has-sel .pl-row:not(.sel) { opacity: .5; }
+        .pl-row .sw { width: 10px; height: 10px; border-radius: 3px; }
+        .pl-row .e { font-size: 16px; text-align: center; }
+        .pl-row .k { min-width: 0; }
+        .pl-row .k b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .pl-row .k small { display: block; font-size: 11px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .pl-row .v { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .pl-row .v i { display: block; font-style: normal; font-weight: 500; font-size: 11px; color: var(--text-3); }
+        .pl-row.sub { padding-left: 16px; font-size: 12px; }
+        .pl-row.sub .e { font-size: 13px; }
+        .pie-groups { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--surface-2); gap: 2px; margin: 16px 0 8px; }
+        .pie-groups i { display: block; height: 100%; transition: flex-basis .8s cubic-bezier(.2, .8, .2, 1); }
+        .pie-gl { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--text-2); }
+        .pie-gl span { display: inline-flex; align-items: center; gap: 6px; }
+        .pie-gl i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+        .pie-gl b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+        .pie-foot { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); font-size: 12.5px; color: var(--text-2); line-height: 1.6; }
+        .pie-foot b { color: var(--text); font-weight: 600; }
+        .pie-foot .red { color: var(--red); } .pie-foot .green { color: var(--green); }
+        .pie-empty { text-align: center; padding: 28px 10px; color: var(--text-3); font-size: 13px; }
+        .pie-empty .e { font-size: 30px; display: block; margin-bottom: 6px; }
+        @media (max-width: 520px) {
+            .pie-body { grid-template-columns: 1fr; justify-items: center; }
+            .pie-wrap { width: 200px; }
+            .pie-legend { width: 100%; max-height: none; }
+        }
+
         .led-actions { display: flex; align-items: center; gap: 6px; }
         .led-tools { display: flex; align-items: center; gap: 8px; margin: 12px 0 4px; flex-wrap: wrap; }
         .led-search { flex: 1; min-width: 160px; display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 11px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); transition: border-color .15s, box-shadow .15s; }
@@ -1845,6 +1897,30 @@
             <div class="health" id="mtHealth"></div>
             <div class="alloc" id="mtBar"></div>
             <div id="mtRows"></div>
+        </section>
+
+        <!-- ============ สรุปรายรับ–รายจ่าย: กราฟวงกลม ============ -->
+        <section class="card" id="pieCard">
+            <div class="card-head">
+                <h2><span class="ico violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15.5 3.7A9 9 0 0 1 20.3 8.5H15.5z"/></svg></span>หมดไปกับอะไรบ้าง</h2>
+                <div class="seg-sm" id="pieRange"><button type="button" data-r="month">เดือนนี้</button><button type="button" data-r="year">ทั้งปี</button></div>
+            </div>
+            <div class="pie-mode" id="pieMode">
+                <button type="button" data-m="out"><small>รายจ่าย <span id="pieOutN"></span></small><b class="num red" id="pieOutV">0</b></button>
+                <button type="button" data-m="in"><small>รายรับ <span id="pieInN"></span></small><b class="num green" id="pieInV">0</b></button>
+            </div>
+            <div id="pieMain">
+                <div class="pie-body">
+                    <div class="pie-wrap" id="pieWrap">
+                        <svg viewBox="0 0 120 120" id="pieSvg" role="img" aria-label="กราฟวงกลมสัดส่วนรายรับรายจ่าย"></svg>
+                        <div class="pie-c"><span id="pieCK">—</span><b id="pieCV">0</b><small id="pieCS"></small></div>
+                    </div>
+                    <div class="pie-legend" id="pieLegend"></div>
+                </div>
+                <div id="pieGroupWrap"><div class="pie-groups" id="pieGroups"></div><div class="pie-gl" id="pieGL"></div></div>
+                <div class="pie-foot" id="pieFoot"></div>
+            </div>
+            <div class="pie-empty hide" id="pieEmpty"></div>
         </section>
 
         <!-- ============ Annual overview ============ -->
@@ -2437,8 +2513,13 @@
 
         // ================= Version / Changelog =================
         // ⚠️ ออกเวอร์ชันใหม่: เพิ่มเลข APP_VERSION + รายการใน CHANGELOG แล้วแก้ version.json ให้ตรงกัน
-        const APP_VERSION = '2.9.0';
+        const APP_VERSION = '2.10.0';
         const CHANGELOG = [
+            { v: '2.10.0', date: '30 พ.ย. 2569', items: [
+                { e: '🥧', t: 'กราฟวงกลม “หมดไปกับอะไรบ้าง”', d: 'หน้าภาพรวมมีการ์ดใหม่ สรุปรายจ่ายเป็นกราฟวงกลมว่าเงินหมดไปกับค่าอะไร (ค่าใช้จ่าย · ค่าผ่อน · ที่ใช้จ่ายจากรายรับ เช่น ค่าข้าว · เงินออม) รายการชื่อเดียวกันรวมเป็นก้อนเดียว พร้อม % และยอดของแต่ละรายการ' },
+                { e: '💰', t: 'สลับดูรายรับได้', d: 'แตะ “รายรับ” เพื่อดูว่าเงินเข้ามาจากไหนบ้าง · แตะชิ้นกราฟหรือรายการเพื่อดูยอดตรงกลางวง' },
+                { e: '📅', t: 'เดือนนี้ / ทั้งปี', d: 'ดูสรุปเฉพาะเดือนที่เลือก หรือรวมทั้งปี (นับเฉพาะเดือนที่มีข้อมูล) พร้อมแถบแยกตามประเภทและบอกว่าจ่ายไปกี่ % ของรายรับ' }
+            ] },
             { v: '2.9.0', date: '25 พ.ย. 2569', items: [
                 { e: '🔢', t: 'ป้อปอัพแป้นตัวเลขทุกช่องกรอกจำนวนเงิน', d: 'แตะช่องจำนวนเงิน/จำนวนงวด จะมีแป้นตัวเลขใหญ่กดง่ายขึ้นมาแทนคีย์บอร์ด มีปุ่ม 000 และบวก ลบ คูณ หารได้ เช่น 120+45 แล้วกด “ตกลง” · บนคอมพิมพ์ตัวเลขแล้วกด Enter ได้เลย' },
                 { e: '🧹', t: 'หน้ารายรับจ่ายเรียบขึ้น', d: 'เอาการ์ด “เพิ่ม / ลดยอด” ออก — ยังกด ± ที่รายรับ/ค่าใช้จ่ายในหน้าภาพรวม หรือกด “บันทึก” ที่ตารางรายรับรายจ่ายได้เหมือนเดิม' }
@@ -3410,6 +3491,7 @@
             countTo($('fixedHeadTotal'), c.expTotal, baht);
             $('fixedMonthText').textContent = `${MONTHS_SHORT[Number(month.slice(5)) - 1]} ${Number(month.slice(0, 4)) + 543} · ติ๊ก ✓ = จ่ายแล้ว`;
             renderMonthTotal();
+            renderPie();
 
             renderYear(month);
         }
@@ -3488,6 +3570,147 @@
                 row('green', 'เงินฝากสุทธิ', sv.tx.length ? `ฝาก ${fmt(sv.inn)}${sv.out ? ` · ถอน ${fmt(sv.out)}` : ''}${savPlanText(month)}` : `ยังไม่ได้ฝาก${savPlanText(month)}`, `${sv.net > 0 ? '−' : sv.net < 0 ? '+' : ''}${fmt(Math.abs(sv.net))}`) +
                 row('gold', 'คงเหลือหลังหักทั้งหมด', c.incomeTotal ? `${Math.round(left / c.incomeTotal * 100)}% ของรายรับ` : '', `<span class="${left < 0 ? 'red' : 'green'}">${fmt(left)} ฿</span>`, 'total');
         }
+        // ---- สรุปรายรับ–รายจ่าย: กราฟวงกลม "หมดไปกับอะไรบ้าง" ----
+        const PIE_KEY = 'smart_expense_pie';
+        const pieState = (() => { try { return { m: 'out', r: 'month', ...JSON.parse(safeGet(PIE_KEY) || '{}') }; } catch { return { m: 'out', r: 'month' }; } })();
+        let pieSel = -1, pieData = null;
+        const PIE_SLOTS = 6;
+        const PIE_GROUPS = {
+            exp: ['ค่าใช้จ่าย', 'var(--amber)'], loan: ['ค่าผ่อน', '#9B86F5'], spend: ['ใช้จ่ายจากรายรับ', 'var(--red)'], sav: ['เก็บออม', 'var(--green)'],
+            inc: ['รายรับประจำ', 'var(--green)'], extra: ['รับเพิ่ม', 'var(--accent)'], wd: ['ถอนเงินฝาก', '#6AABF1']
+        };
+        // เดือนที่มีข้อมูลจริง (ใช้นับรายรับในมุมมองทั้งปี — ไม่นับเดือนที่ยังไม่ได้ใช้แอป)
+        function pieActive(month) {
+            return appData.fixedExpenses.some(f => f.month === month) || appData.ledger.some(t => t.month === month)
+                || appData.savTx.some(t => t.date.slice(0, 7) === month) || appData.loans.some(l => { const n = loanNInMonth(l, month); return n && isPaid(l, n); });
+        }
+        function pieCollect(months) {
+            const out = new Map(), inn = new Map(), groups = { out: {}, in: {} };
+            const add = (map, side, g, name, emoji, v, sub) => {
+                if (!(v > 0.004)) return;
+                const label = String(name || '').trim() || 'อื่น ๆ', key = label.toLowerCase();
+                const x = map.get(key) || { label, emoji, v: 0, g: {}, subs: new Set() };
+                x.v += v; x.g[g] = (x.g[g] || 0) + v; if (sub) x.subs.add(sub);
+                map.set(key, x);
+                groups[side][g] = (groups[side][g] || 0) + v;
+            };
+            months.forEach(month => {
+                appData.fixedExpenses.filter(f => f.month === month).forEach(f => add(out, 'out', 'exp', f.name, ledEmoji(f.name, -1), effAmt(f, 'exp'), 'ค่าใช้จ่าย'));
+                appData.loans.forEach(l => { const n = loanNInMonth(l, month); if (n) add(out, 'out', 'loan', l.name, l.icon, payAmt(l, n), 'ค่างวด'); });
+                appData.ledger.filter(t => t.month === month && t.kind === 'inc').forEach(t => {
+                    const src = ledItem(t)?.name || t.name;
+                    if (t.amount < 0) add(out, 'out', 'spend', t.note || 'ใช้จ่าย', ledEmoji(t.note, -1), -t.amount, `จาก${src}`);
+                    else add(inn, 'in', 'extra', t.note || 'รับเพิ่ม', ledEmoji(t.note, 1), t.amount, `เข้า${src}`);
+                });
+                appData.customIncomes.forEach(i => add(inn, 'in', 'inc', i.name, ledEmoji(i.name, 1), i.amount, 'รายรับประจำ'));
+                const sv = savMonth(month);
+                if (sv.net > 0) add(out, 'out', 'sav', 'เก็บออม / เงินฝาก', '🐷', sv.net, 'ฝากสุทธิ');
+                else if (sv.net < 0) add(inn, 'in', 'wd', 'ถอนเงินฝาก', '🏦', -sv.net, 'ถอนสุทธิ');
+            });
+            const list = (map) => [...map.values()].sort((a, b) => b.v - a.v);
+            const o = list(out), i = list(inn);
+            return { out: o, in: i, outTotal: o.reduce((s, x) => s + x.v, 0), inTotal: i.reduce((s, x) => s + x.v, 0), groups };
+        }
+        function pieMonths() {
+            const month = selectedMonth();
+            if (pieState.r === 'month') return [month];
+            const y = month.slice(0, 4);
+            return MONTHS_SHORT.map((_, i) => `${y}-${pad2(i + 1)}`).filter(pieActive);
+        }
+        function renderPie() {
+            const months = pieMonths(), month = selectedMonth();
+            const d = pieCollect(months);
+            const side = pieState.m === 'in' ? 'in' : 'out';
+            const rows = d[side], total = side === 'in' ? d.inTotal : d.outTotal;
+            document.querySelectorAll('#pieRange button').forEach(b => b.classList.toggle('on', b.dataset.r === pieState.r));
+            document.querySelectorAll('#pieMode button').forEach(b => b.classList.toggle('on', b.dataset.m === side));
+            countTo($('pieOutV'), d.outTotal, v => `−${fmt(v)}`);
+            countTo($('pieInV'), d.inTotal, v => `+${fmt(v)}`);
+            $('pieOutN').textContent = d.out.length ? `· ${d.out.length} รายการ` : '';
+            $('pieInN').textContent = d.in.length ? `· ${d.in.length} รายการ` : '';
+            const period = pieState.r === 'year' ? `ปี ${Number(month.slice(0, 4)) + 543}` : monthTitle(month);
+
+            if (!rows.length) {
+                $('pieMain').classList.add('hide');
+                $('pieEmpty').classList.remove('hide');
+                $('pieEmpty').innerHTML = `<span class="e">${side === 'out' ? '🧾' : '💰'}</span>ยังไม่มี${side === 'out' ? 'รายจ่าย' : 'รายรับ'}ใน${period}`;
+                pieData = null;
+                return;
+            }
+            $('pieMain').classList.remove('hide');
+            $('pieEmpty').classList.add('hide');
+
+            // ชิ้นกราฟ: 6 อันดับแรกมีสีของตัวเอง ที่เหลือรวมเป็น "อื่น ๆ" (สีเทา)
+            const slices = rows.slice(0, PIE_SLOTS).map((x, i) => ({ ...x, color: `var(--pc${i + 1})` }));
+            const rest = rows.slice(PIE_SLOTS);
+            if (rest.length === 1) slices.push({ ...rest[0], color: 'var(--pc0)' });
+            else if (rest.length) slices.push({ label: `อื่น ๆ (${rest.length} รายการ)`, emoji: '•••', v: rest.reduce((s, x) => s + x.v, 0), color: 'var(--pc0)', rest, subs: new Set() });
+            if (pieSel >= slices.length) pieSel = -1;
+            pieData = { slices, total, side, period, d, months };
+
+            // วาดวงกลม (เว้นช่องว่าง 2px ระหว่างชิ้น)
+            const R = 48, C = 2 * Math.PI * R, gap = slices.length > 1 ? 1.6 : 0;
+            let acc = 0, segs = '', hits = '';
+            slices.forEach((x, i) => {
+                const len = x.v / total * C, dash = Math.max(0.6, len - gap);
+                const attrs = `cx="60" cy="60" r="${R}" stroke-dasharray="${dash.toFixed(2)} ${(C - dash).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}" data-i="${i}"`;
+                segs += `<circle class="seg" ${attrs} style="stroke:${x.color}"><title>${esc(x.label)} ${fmt(x.v)} ฿ (${pct(x.v, total)})</title></circle>`;
+                hits += `<circle class="hit" ${attrs}></circle>`;
+                acc += len;
+            });
+            $('pieSvg').innerHTML = `<circle class="track" cx="60" cy="60" r="${R}"></circle>${segs}${hits}`;
+            if (!reduceMotion()) $('pieSvg').animate?.([{ transform: 'rotate(-90deg) scale(.86)', opacity: .3 }, { transform: 'rotate(-90deg)', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' });
+
+            // รายการ (legend) — แสดงทุกรายการ พร้อมสีและ %
+            const sub = (x) => [...x.subs].slice(0, 2).join(' · ');
+            $('pieLegend').innerHTML = slices.map((x, i) => `
+                <button type="button" class="pl-row" data-i="${i}">
+                    <i class="sw" style="background:${x.color}"></i><span class="e">${esc(x.emoji)}</span>
+                    <span class="k"><b>${esc(x.label)}</b>${sub(x) ? `<small>${esc(sub(x))}</small>` : ''}</span>
+                    <span class="v num">${fmt(x.v)}<i>${pct(x.v, total)}</i></span>
+                </button>${x.rest ? x.rest.map(r => `
+                <div class="pl-row sub"><i></i><span class="e">${esc(r.emoji)}</span><span class="k"><b>${esc(r.label)}</b></span><span class="v num">${fmt(r.v)}<i>${pct(r.v, total)}</i></span></div>`).join('') : ''}`).join('');
+
+            // แยกตามประเภท (ค่าใช้จ่าย · ค่าผ่อน · ใช้จ่ายจากรายรับ · ออม)
+            const g = Object.entries(d.groups[side]).sort((a, b) => b[1] - a[1]);
+            $('pieGroupWrap').classList.toggle('hide', g.length < 2);
+            $('pieGroups').innerHTML = g.map(([k, v]) => `<i style="flex-basis:${(v / total * 100).toFixed(2)}%;background:${PIE_GROUPS[k][1]}" title="${PIE_GROUPS[k][0]} ${fmt(v)} ฿"></i>`).join('');
+            $('pieGL').innerHTML = g.map(([k, v]) => `<span><i style="background:${PIE_GROUPS[k][1]}"></i>${PIE_GROUPS[k][0]} <b class="num">${fmt(v)}</b> ${pct(v, total)}</span>`).join('');
+
+            // สรุปท้ายการ์ด
+            const left = d.inTotal - d.outTotal, top = rows[0];
+            const nm = pieState.r === 'year' ? ` · นับ ${months.length} เดือนที่มีข้อมูล` : '';
+            $('pieFoot').innerHTML = side === 'out'
+                ? `${period}: รายรับ <b>${fmt(d.inTotal)}</b> · จ่ายไป <b class="red">${fmt(d.outTotal)}</b>${d.inTotal ? ` (${pct(d.outTotal, d.inTotal)} ของรายรับ)` : ''} · ${left >= 0 ? 'เหลือ' : 'ใช้เกิน'} <b class="${left >= 0 ? 'green' : 'red'}">${fmt(Math.abs(left))} ฿</b><br>จ่ายมากสุด: ${esc(top.emoji)} <b>${esc(top.label)}</b> ${fmt(top.v)} ฿ (${pct(top.v, total)})${nm}`
+                : `${period}: รายรับรวม <b class="green">${fmt(d.inTotal)}</b> · มาจาก ${rows.length} แหล่ง · ก้อนใหญ่สุด ${esc(top.emoji)} <b>${esc(top.label)}</b> ${pct(top.v, total)}${nm}`;
+            pieFocus(pieSel);
+        }
+        const pct = (v, t) => { const p = t ? v / t * 100 : 0; return `${p > 0 && p < 1 ? '&lt;1' : Math.round(p)}%`; };
+        function pieFocus(i) {
+            if (!pieData) return;
+            pieSel = i;
+            const x = pieData.slices[i];
+            $('pieWrap').classList.toggle('has-sel', !!x);
+            $('pieLegend').classList.toggle('has-sel', !!x);
+            document.querySelectorAll('#pieSvg .seg, #pieLegend .pl-row[data-i]').forEach(el => el.classList.toggle('sel', Number(el.dataset.i) === i));
+            if (x) {
+                $('pieCK').textContent = `${x.emoji.length <= 4 ? x.emoji + ' ' : ''}${x.label}`;
+                $('pieCV').innerHTML = `${fmt(x.v)}`;
+                $('pieCS').innerHTML = pct(x.v, pieData.total);
+            } else {
+                $('pieCK').textContent = pieData.side === 'out' ? 'จ่ายไปทั้งหมด' : 'รายรับทั้งหมด';
+                $('pieCV').innerHTML = fmt(pieData.total);
+                $('pieCS').textContent = pieData.period;
+            }
+        }
+        const savePie = () => safeSet(PIE_KEY, JSON.stringify(pieState));
+        $('pieRange').addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (!b || b.dataset.r === pieState.r) return; pieState.r = b.dataset.r; pieSel = -1; savePie(); renderPie(); });
+        $('pieMode').addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (!b || b.dataset.m === pieState.m) return; pieState.m = b.dataset.m; pieSel = -1; savePie(); renderPie(); });
+        const pieTap = (e) => { const el = e.target.closest('[data-i]'); if (!el) { pieFocus(-1); return; } const i = Number(el.dataset.i); pieFocus(pieSel === i ? -1 : i); };
+        $('pieSvg').addEventListener('click', pieTap);
+        $('pieLegend').addEventListener('click', pieTap);
+        $('pieSvg').addEventListener('mouseover', (e) => { const el = e.target.closest('[data-i]'); if (el && matchMedia('(hover: hover)').matches) pieFocus(Number(el.dataset.i)); });
+        $('pieSvg').addEventListener('mouseleave', () => { if (matchMedia('(hover: hover)').matches) pieFocus(-1); });
         function savPlanText(month) {
             const plan = appData.savAccounts.reduce((s, a) => s + a.monthly, 0);
             return plan ? ` · แผน ${fmt(plan)}` : '';
