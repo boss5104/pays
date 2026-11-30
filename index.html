@@ -34,20 +34,22 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- ฟอนต์แบบ variable ไฟล์เดียวทุกน้ำหนัก และโหลดแบบไม่บล็อกการแสดงหน้า (แสดงด้วยฟอนต์ระบบก่อน แล้วสลับเมื่อโหลดเสร็จ) -->
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300..700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300..700&display=swap"></noscript>
 
     <style>
         /* ================= Themes ================= */
         :root, :root[data-theme="dark"] {
-            --bg: #0F1218;
-            --surface: #171B23;
-            --surface-2: #1F2430;
-            --line: #272D39;
-            --line-2: #353C4B;
-            --text: #E8EAEE;
-            --text-2: #A3AAB8;
-            --text-3: #6E7686;
-            --accent: #E2B658;
+            --bg: #0A0C11;
+            --surface: #12151C;
+            --surface-2: #1A1E27;
+            --line: #222733;
+            --line-2: #313847;
+            --text: #EEEFF2;
+            --text-2: #A6ADBA;
+            --text-3: #6C7484;
+            --accent: #DDB668;
             --accent-ink: #241A05;
             --accent-soft: rgba(226, 182, 88, 0.14);
             --green: #46C18A;
@@ -62,23 +64,24 @@
             --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 10px 30px -18px rgba(0, 0, 0, 0.8);
             --accent-grad: linear-gradient(135deg, #F6DE9A 0%, #E2B658 45%, #B9873A 100%);
             --check-grad: linear-gradient(135deg, #5FD3A0, #2FA674);
-            --ambient: radial-gradient(900px 480px at 0% -10%, rgba(226, 182, 88, 0.10), transparent 60%),
-                       radial-gradient(800px 520px at 100% 0%, rgba(99, 112, 241, 0.10), transparent 60%);
+            --ambient: radial-gradient(1000px 520px at 10% -12%, rgba(221, 182, 104, 0.09), transparent 62%),
+                       radial-gradient(900px 560px at 100% -5%, rgba(110, 120, 240, 0.08), transparent 60%);
+            --card-top: rgba(255, 255, 255, 0.045);
             --hero-bg: radial-gradient(420px 200px at 100% 0%, rgba(232, 196, 106, 0.20), transparent 70%),
                        linear-gradient(145deg, #20273D 0%, #141927 55%, #0D1019 100%);
             --hero-line: rgba(232, 196, 106, 0.28);
             color-scheme: dark;
         }
         :root[data-theme="light"] {
-            --bg: #F4F5F7;
+            --bg: #F5F4F0;
             --surface: #FFFFFF;
-            --surface-2: #F1F3F6;
-            --line: #E4E7EC;
-            --line-2: #CFD4DC;
-            --text: #16191F;
-            --text-2: #525A67;
-            --text-3: #8A919D;
-            --accent: #B07D1E;
+            --surface-2: #F3F2EE;
+            --line: #E8E6E0;
+            --line-2: #D5D2CA;
+            --text: #14161B;
+            --text-2: #4F5662;
+            --text-3: #8B909A;
+            --accent: #A8771E;
             --accent-ink: #FFFFFF;
             --accent-soft: rgba(176, 125, 30, 0.10);
             --green: #15803D;
@@ -93,7 +96,8 @@
             --card-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 10px 28px -20px rgba(16, 24, 40, 0.22);
             --accent-grad: linear-gradient(135deg, #E2BC6A 0%, #C4932F 50%, #9E6E1A 100%);
             --check-grad: linear-gradient(135deg, #22A35A, #15803D);
-            --ambient: radial-gradient(900px 420px at 50% -15%, rgba(196, 147, 47, 0.08), transparent 65%);
+            --ambient: radial-gradient(1000px 440px at 50% -18%, rgba(196, 147, 47, 0.09), transparent 66%);
+            --card-top: rgba(255, 255, 255, 0);
             --hero-bg: radial-gradient(420px 200px at 100% 0%, rgba(232, 196, 106, 0.22), transparent 70%),
                        linear-gradient(145deg, #232A40 0%, #161B2B 55%, #0F121C 100%);
             --hero-line: rgba(196, 147, 47, 0.35);
@@ -125,6 +129,7 @@
             --accent-grad: linear-gradient(135deg, #C9944A 0%, #A8752C 50%, #84561A 100%);
             --check-grad: linear-gradient(135deg, #6A8F3F, #4E7029);
             --ambient: radial-gradient(900px 420px at 50% -15%, rgba(156, 106, 34, 0.08), transparent 65%);
+            --card-top: rgba(255, 250, 235, 0.35);
             --hero-bg: radial-gradient(420px 200px at 100% 0%, rgba(240, 200, 130, 0.20), transparent 70%),
                        linear-gradient(145deg, #4E3D2A 0%, #3A2D1F 55%, #2B2117 100%);
             --hero-line: rgba(214, 170, 100, 0.35);
@@ -140,7 +145,7 @@
         html { -webkit-text-size-adjust: 100%; }
         body {
             margin: 0; min-height: 100vh;
-            font-family: 'Prompt', system-ui, -apple-system, sans-serif; font-size: 14px; line-height: 1.45;
+            font-family: 'Anuphan', 'Sukhumvit Set', 'Noto Sans Thai', system-ui, -apple-system, sans-serif; font-size: 14.5px; line-height: 1.5;
             background: var(--bg); color: var(--text);
             transition: background-color .25s ease, color .25s ease;
             -webkit-font-smoothing: antialiased;
@@ -1699,6 +1704,94 @@
         }
         @media (max-height: 560px) { .np-keys button { height: 44px; } .np-disp { min-height: 60px; } }
 
+
+        /* =====================================================================
+           v2.11 — ปรับดีไซน์: เรียบ หรู เป็นระเบียบ อ่านง่าย
+           (ชั้นปรับแต่งทับสไตล์เดิม — ระยะห่างสม่ำเสมอ การ์ดโค้งมนเท่ากัน หัวข้อชัด ตัวเลขเรียงตรง)
+           ===================================================================== */
+        :root { --r-card: 20px; --r-ctl: 12px; --gap: 14px; }
+        body { letter-spacing: .1px; text-rendering: optimizeLegibility; }
+        .num, .kpi-v, .head-total, .net-v, .inline.amt, .lc-stat b, .yrow .yv { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
+        ::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+
+        /* แถบด้านบน */
+        .topbar { background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5); border-bottom-color: color-mix(in srgb, var(--line) 70%, transparent); }
+        .topbar-inner { height: 60px; }
+        .brand img { width: 36px; height: 36px; border-radius: 11px; }
+        .brand-title { font-size: 16px; font-weight: 700; letter-spacing: .1px; }
+        .icon-btn { border-radius: 12px; }
+        .menu { border-radius: 16px; padding: 8px; box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .45), 0 0 0 1px var(--line); border: 0; }
+        .menu-item { border-radius: 10px; padding: 10px 12px; }
+
+        /* โครงหน้า */
+        main, .page { gap: var(--gap); }
+        .grid2 { gap: var(--gap); }
+        .card {
+            border-radius: var(--r-card); padding: 18px 20px;
+            background: linear-gradient(180deg, var(--card-top), transparent 120px), var(--surface);
+            border-color: color-mix(in srgb, var(--line) 85%, transparent);
+        }
+        .card-head h2 { font-size: 16px; font-weight: 650; letter-spacing: 0; gap: 11px; }
+        .ico { width: 34px; height: 34px; border-radius: 11px; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent); }
+        .ico svg { width: 17px; height: 17px; }
+        .count { font-weight: 600; padding: 1px 9px; }
+        .head-total { font-size: 16.5px; font-weight: 700; letter-spacing: -.2px; }
+        .card-sub { font-size: 12.5px; margin: 8px 0 14px; }
+
+        /* การ์ดสรุป (hero) */
+        .hero { border-radius: 24px; padding: 18px 20px 20px; }
+        .net-v { font-weight: 700; letter-spacing: -1px; }
+        .kpi { border-radius: 16px; padding: 11px 13px; }
+        .kpi-v { font-weight: 700; }
+        .eyebrow { font-weight: 600; letter-spacing: 1.8px; }
+
+        /* ช่องกรอก & ปุ่ม */
+        .add { grid-template-columns: 1fr 112px 42px; gap: 8px; margin-bottom: 6px; }
+        .field { height: 42px; border-radius: var(--r-ctl); padding: 0 13px; background: var(--surface-2); border-color: transparent; font-size: 14.5px; }
+        .field:hover { border-color: var(--line-2); }
+        .field:focus { background: var(--surface); border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+        .add-btn { height: 42px; border-radius: var(--r-ctl); }
+        .btn { border-radius: var(--r-ctl); }
+        .btn:not(.btn-sm) { height: auto; min-height: 44px; padding: 8px 16px; white-space: normal; text-align: center; line-height: 1.35; font-weight: 600; }
+        .chip-btn { height: 28px; padding: 0 12px; font-weight: 500; background: var(--surface-2); border-color: transparent; }
+        .seg-sm { border-radius: 11px; }
+        .seg-sm button { height: 28px; border-radius: 8px; font-weight: 500; }
+
+        /* รายการ */
+        .row { min-height: 52px; gap: 12px; border-bottom-color: color-mix(in srgb, var(--line) 80%, transparent); }
+        .inline { font-size: 14.5px; }
+        .inline.amt { font-weight: 650; }
+        .check, .check span { border-radius: 7px; }
+        .check span { border-width: 1.6px; }
+
+        /* แผ่นป้อปอัพ */
+        .sheet-head h3 { font-size: 17px; font-weight: 700; }
+
+        /* แถบเมนู: ลอยเหนือขอบล่าง โค้งมนทั้งแถบ (มือถือ) */
+        @media (max-width: 899px) {
+            .tabbar {
+                bottom: calc(8px + var(--safe-bottom) * .6); width: min(520px, calc(100% - 20px));
+                padding: 6px; border-radius: 24px; border: 1px solid color-mix(in srgb, var(--line-2) 70%, transparent);
+                background: color-mix(in srgb, var(--surface) 82%, transparent);
+                box-shadow: 0 18px 40px -16px rgba(0, 0, 0, .55), inset 0 1px 0 var(--card-top);
+            }
+            .tabbar.away { transform: translate(-50%, calc(100% + 24px + var(--safe-bottom))); }
+            .tab-ind { top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / 4); border-radius: 18px; }
+            .tab { height: 50px; border-radius: 18px; font-size: 11px; }
+            main.wrap { padding-bottom: calc(104px + var(--safe-bottom)); }
+            .toast { bottom: calc(92px + var(--safe-bottom)); }
+            .update-bar { bottom: calc(88px + var(--safe-bottom)); }
+        }
+        @media (min-width: 900px) {
+            .tabbar, .tabbar.away { border-radius: 14px; background: color-mix(in srgb, var(--surface-2) 85%, transparent); }
+            .card { padding: 20px 22px; }
+        }
+        @media (max-width: 420px) {
+            .card { padding: 16px; border-radius: 18px; }
+            .hero { padding: 16px 16px 18px; border-radius: 22px; }
+            .add { grid-template-columns: 1fr 96px 42px; }
+        }
+
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation: none !important; transition: none !important; }
         }
@@ -2507,14 +2600,20 @@
         const YEARVIEW_KEY = 'smart_expense_yearview';
         const PAGE_KEY = 'smart_expense_page';
         const LOANFILTER_KEY = 'smart_expense_loanfilter';
-        const SCRIPT_VERSION = 7;                    // โค้ด Apps Script เวอร์ชันล่าสุด (ผ่อนชำระ + เงินฝาก + จ่ายจริง/ประเภทเงินฝาก + ค่างวดงวดแรก + ลงจ่ายแยกรายงวด + ตารางรายรับรายจ่าย)
+        const SCRIPT_VERSION = 8;                    // โค้ด Apps Script เวอร์ชันล่าสุด (… + ตารางรายรับรายจ่าย + v8 ซิงก์เฉพาะหมวดที่เปลี่ยน)
         const INC_KEY = 'smart_expense_include';     // การ์ดยอดคงเหลือ: เลือกยอดที่นำมารวม
         const SAVEXCL_KEY = 'smart_expense_sav_excl'; // บัญชีเงินฝากที่ไม่นำมารวมยอด
 
         // ================= Version / Changelog =================
         // ⚠️ ออกเวอร์ชันใหม่: เพิ่มเลข APP_VERSION + รายการใน CHANGELOG แล้วแก้ version.json ให้ตรงกัน
-        const APP_VERSION = '2.10.0';
+        const APP_VERSION = '2.11.0';
         const CHANGELOG = [
+            { v: '2.11.0', date: '30 พ.ย. 2569', items: [
+                { e: '⚡', t: 'เปิดแอปและซิงก์เร็วขึ้นมาก', d: 'เปิดแอปจากเครื่องทันทีไม่ต้องรอเน็ต · ซิงก์จะเช็กก่อนว่ามีอะไรเปลี่ยน แล้วโหลดเฉพาะหมวดที่เปลี่ยน (ค่าใช้จ่าย · รายรับ · ผ่อน · เงินฝาก · รายรับรายจ่าย) ไม่โหลดซ้ำทั้งหมด' },
+                { e: '📤', t: 'บันทึกเฉพาะส่วนที่แก้', d: 'แก้ไขอะไร ส่งขึ้น Google Sheets เฉพาะหมวดนั้น — บันทึกเสร็จไวขึ้น (อัปเดตโค้ด Apps Script เป็นเวอร์ชันล่าสุดเพื่อใช้ความเร็วเต็มที่)' },
+                { e: '🧭', t: 'วาดเฉพาะหน้าที่เปิด', d: 'หน้าอื่นจะคำนวณเมื่อแตะเปิดดู ทำให้สลับเดือนและแก้ไขลื่นขึ้น' },
+                { e: '✨', t: 'ดีไซน์ใหม่ เรียบหรู อ่านง่าย', d: 'ฟอนต์ใหม่คมชัด โหลดเบาขึ้น · โทนสีละเอียดขึ้นทั้ง 3 ธีม · การ์ด ช่องกรอก และระยะห่างเป็นระเบียบ · แถบเมนูลอยโค้งมน' }
+            ] },
             { v: '2.10.0', date: '30 พ.ย. 2569', items: [
                 { e: '🥧', t: 'กราฟวงกลม “หมดไปกับอะไรบ้าง”', d: 'หน้าภาพรวมมีการ์ดใหม่ สรุปรายจ่ายเป็นกราฟวงกลมว่าเงินหมดไปกับค่าอะไร (ค่าใช้จ่าย · ค่าผ่อน · ที่ใช้จ่ายจากรายรับ เช่น ค่าข้าว · เงินออม) รายการชื่อเดียวกันรวมเป็นก้อนเดียว พร้อม % และยอดของแต่ละรายการ' },
                 { e: '💰', t: 'สลับดูรายรับได้', d: 'แตะ “รายรับ” เพื่อดูว่าเงินเข้ามาจากไหนบ้าง · แตะชิ้นกราฟหรือรายการเพื่อดูยอดตรงกลางวง' },
@@ -2687,8 +2786,14 @@
         function saveData() {
             appData.updatedAt = Date.now();
             saveLocal();
+            markStale();
             schedulePush();
         }
+
+        // ================= วาดเฉพาะหน้าที่เปิดอยู่ =================
+        // หน้าอื่นจะถูกวาดใหม่ตอนเปิดดู (ข้อมูลเปลี่ยน/เปลี่ยนเดือน = ทำเครื่องหมายว่าต้องวาดใหม่)
+        const stalePages = new Set(), renderedOnce = new Set();
+        function markStale(except = currentPage) { PAGES.forEach(p => { if (p !== except) stalePages.add(p); }); }
 
         // ================= Helpers =================
         const $ = (id) => document.getElementById(id);
@@ -2872,7 +2977,7 @@
             let res;
             try {
                 if (action === 'load' || action === 'ping') {
-                    const q = new URLSearchParams({ action, key: conf.key || '', t: Date.now() });
+                    const q = new URLSearchParams({ action, key: conf.key || '', ...(payload || {}), t: Date.now() });
                     res = await fetch(`${conf.url}?${q}`, { signal: ctrl.signal, cache: 'no-store' });
                 } else {
                     // ส่งเป็น text/plain เพื่อไม่ให้เบราว์เซอร์ทำ CORS preflight (Apps Script ไม่รองรับ)
@@ -2957,6 +3062,26 @@
             return cloud;
         }
 
+        // ---- ซิงก์เฉพาะหมวดที่เปลี่ยน (Apps Script v8+) ----
+        // gs.stamps = เวลาแก้ไขของแต่ละหมวดในชีตที่เครื่องนี้มีแล้ว · gs.hashes = ลายนิ้วมือข้อมูลแต่ละหมวดที่ซิงก์ล่าสุด
+        //   ping (เบามาก) → เทียบเวลาแต่ละหมวด → load เฉพาะหมวดที่เปลี่ยน · save ส่งเฉพาะหมวดที่แก้ในเครื่องนี้
+        const PARTIAL_VER = 8;
+        const SECTIONS = { fixed: ['fixedExpenses'], incomes: ['customIncomes'], loans: ['loans'], sav: ['savAccounts', 'savTx'], ledger: ['ledger'] };
+        const SEC_NAMES = Object.keys(SECTIONS);
+        const canPartial = () => !!gs && (gs.version || 0) >= PARTIAL_VER;
+        function hashStr(str) {
+            let h = 0x811c9dc5;
+            for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+            return (h >>> 0).toString(36) + '.' + str.length.toString(36);
+        }
+        const secHashes = (payload) => Object.fromEntries(SEC_NAMES.map(s => [s, hashStr(JSON.stringify(SECTIONS[s].map(k => payload[k])))]));
+        const changedSecs = (stamps) => SEC_NAMES.filter(s => !gs.hashes || !gs.stamps || gs.stamps[s] === undefined || toNum(stamps?.[s]) !== toNum(gs.stamps[s]));
+        function rememberStamps(stamps, secs = SEC_NAMES) {
+            if (!gs || !stamps) return;
+            gs.stamps = { ...(gs.stamps || {}) };
+            secs.forEach(s => { gs.stamps[s] = toNum(stamps[s]); });
+        }
+
         let pushTimer = null, pushing = false, pushAgain = false, pulling = false, lastPull = 0;
 
         function schedulePush() {
@@ -2976,11 +3101,23 @@
             if (pushing) { pushAgain = true; return; }
             clearTimeout(pushTimer);
             pushing = true;
-            setSync('syncing');
             try {
-                const json = await gsCall('save', { data: cloudPayload() });
+                const payload = cloudPayload(), hashes = secHashes(payload);
+                // ส่งเฉพาะหมวดที่ต่างจากที่ซิงก์ล่าสุด (โค้ดชีตเวอร์ชันเก่า = ส่งทั้งหมด)
+                let secs = SEC_NAMES, data = payload;
+                if (canPartial() && gs.hashes) {
+                    secs = SEC_NAMES.filter(s => hashes[s] !== gs.hashes[s]);
+                    data = { updatedAt: payload.updatedAt };
+                    secs.forEach(s => SECTIONS[s].forEach(k => { data[k] = payload[k]; }));
+                }
+                if (!secs.length) { safeDel(PENDING_KEY); setSync('ok'); return; } // ไม่มีอะไรเปลี่ยน ไม่ต้องส่ง
+                setSync('syncing');
+                const json = await gsCall('save', { data });
                 safeDel(PENDING_KEY);
                 rememberSheet(json);
+                rememberStamps(json.stamps, secs);
+                gs.hashes = { ...(gs.hashes || {}), ...Object.fromEntries(secs.map(s => [s, hashes[s]])) };
+                saveGs();
                 setSync('ok');
             } catch (e) {
                 setSync('error', e.message);
@@ -2990,15 +3127,52 @@
             }
         }
 
-        // ดึงข้อมูลจากชีต: ใช้ข้อมูลที่แก้ไขล่าสุด (เทียบเวลา)
-        // background = ตรวจอัตโนมัติเบื้องหลัง (ไม่แสดงสถานะ "กำลังซิงก์")
-        async function pullCloud({ silent = true, background = false } = {}) {
+        // ดึงข้อมูลจากชีต: ตรวจก่อนว่ามีอะไรเปลี่ยน (ping) แล้วโหลดเฉพาะที่จำเป็น
+        // background = ตรวจอัตโนมัติเบื้องหลัง (ไม่แสดงสถานะ "กำลังซิงก์") · full = บังคับโหลดทั้งหมด · ping = ผล ping ที่มีอยู่แล้ว
+        async function pullCloud({ silent = true, background = false, full = false, ping = null } = {}) {
             if (!gs || pushing || pulling) return;
             if (safeGet(PENDING_KEY) === '1') return pushCloud(); // มีการแก้ไขในเครื่องที่ยังไม่ได้ส่ง
             pulling = true;
             lastPull = Date.now();
             if (!background) setSync('syncing');
             try {
+                let only = null; // null = โหลดทั้งหมด
+                if (!full && (gs.version || 0) >= 2) {
+                    const p = ping || await gsCall('ping');
+                    if (toNum(p.version)) gs.version = toNum(p.version);
+                    if (canPartial()) only = changedSecs(p.stamps);
+                    else if (toNum(p.updatedAt) === (appData.updatedAt || 0)) only = [];
+                    if (only && !only.length) {
+                        gs.lastSync = Date.now(); saveGs();
+                        if (!silent) toast('ข้อมูลเป็นปัจจุบันแล้ว ✓');
+                        setSync('ok');
+                        return;
+                    }
+                }
+                if (canPartial()) {
+                    const secs = only || SEC_NAMES;
+                    const json = await gsCall('load', secs.length < SEC_NAMES.length ? { only: secs.join(',') } : null);
+                    rememberSheet(json);
+                    if (safeGet(PENDING_KEY) === '1') { pulling = false; return pushCloud(); } // แก้ไขระหว่างรอ
+                    const cloud = normalize(json.data), next = { ...appData };
+                    secs.forEach(s => SECTIONS[s].forEach(k => { next[k] = cloud[k]; }));
+                    next.updatedAt = Math.max(appData.updatedAt || 0, cloud.updatedAt || 0);
+                    const before = secHashes(appData), after = secHashes(next);
+                    const changed = secs.some(s => before[s] !== after[s]);
+                    appData = next;
+                    saveLocal();
+                    rememberStamps(json.stamps, secs);
+                    gs.hashes = secHashes(cloudPayload());
+                    saveGs();
+                    if (changed) {
+                        markStale(null);
+                        applyRemoteChange();
+                        if (!silent) toast('อัปเดตข้อมูลล่าสุดแล้ว');
+                        else if (background) toast('อัปเดตข้อมูลจากเครื่องอื่นแล้ว');
+                    } else if (!silent) toast('ข้อมูลเป็นปัจจุบันแล้ว ✓');
+                    setSync('ok');
+                    return;
+                }
                 const json = await gsCall('load');
                 rememberSheet(json);
                 const cloud = keepLocalUsed(normalize(json.data), json);
@@ -3006,6 +3180,7 @@
                 if (cloud.updatedAt > (appData.updatedAt || 0)) {
                     appData = cloud;
                     saveLocal();
+                    markStale(null);
                     applyRemoteChange();
                     if (!silent) toast('อัปเดตข้อมูลล่าสุดแล้ว');
                     else if (background) toast('อัปเดตข้อมูลจากเครื่องอื่นแล้ว');
@@ -3028,11 +3203,13 @@
             if (!gs || polling || pushing || pulling) return;
             if (document.visibilityState !== 'visible' || !navigator.onLine) return;
             if (safeGet(PENDING_KEY) === '1') return pushCloud();
-            if (!hasNewScript()) return pullCloud({ background: true });
+            if ((gs.version || 0) < 2) return pullCloud({ background: true }); // โค้ดชีตรุ่นแรกไม่มี ping
             polling = true;
             try {
                 const json = await gsCall('ping');
-                if (toNum(json.updatedAt) !== (appData.updatedAt || 0)) { polling = false; return pullCloud({ background: true }); }
+                if (toNum(json.version)) gs.version = toNum(json.version);
+                const changed = canPartial() ? changedSecs(json.stamps).length > 0 : toNum(json.updatedAt) !== (appData.updatedAt || 0);
+                if (changed) { polling = false; return pullCloud({ background: true, ping: json }); }
                 if (syncState === 'error') setSync('ok');
             } catch (e) {
                 setSync('error', e.message);
@@ -3060,13 +3237,16 @@
                     if (choice === null) return false;
                     useCloud = choice;
                 }
-                gs = conf;
+                gs = conf; // เชื่อมใหม่: ยังไม่มี stamps/hashes → บันทึกครั้งแรกส่งทั้งหมด
                 rememberSheet(json);
                 if (useCloud) {
                     appData = cloud;
                     if (!appData.updatedAt) appData.updatedAt = Date.now();
                     saveLocal();
                     safeDel(PENDING_KEY);
+                    rememberStamps(json.stamps);
+                    if (canPartial()) gs.hashes = secHashes(cloudPayload());
+                    saveGs();
                     setSync('ok');
                     updateUI();
                 } else {
@@ -3110,7 +3290,7 @@
 
         $('syncMenuBtn').addEventListener('click', openGs);
         $('syncStatus').addEventListener('click', openGs);
-        $('gsSyncNow').addEventListener('click', () => pullCloud({ silent: false }));
+        $('gsSyncNow').addEventListener('click', () => pullCloud({ silent: false, full: true }));
         $('gsCopyCode').addEventListener('click', () => { $('gsCode').select(); copyText($('gsCode').value, 'คัดลอกโค้ดแล้ว นำไปวางใน Apps Script ได้เลย'); });
         $('gsCopyCode2').addEventListener('click', () => { $('gsCode2').select(); copyText($('gsCode2').value, 'คัดลอกโค้ดใหม่แล้ว นำไปวางแทนโค้ดเดิมใน Apps Script'); });
         $('gsForm').addEventListener('submit', async (e) => {
@@ -3141,15 +3321,16 @@
         }
         $('refreshBtn').addEventListener('click', doRefresh);
 
-        window.addEventListener('online', () => { if (gs) pullCloud(); });
+        // กลับมาออนไลน์ / กลับมาที่แอป: ping ก่อน โหลดเฉพาะเมื่อมีการเปลี่ยนแปลง
+        window.addEventListener('online', () => { if (gs) poll(); });
         document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible' && gs && Date.now() - lastPull > 5000) pullCloud({ background: true });
+            if (document.visibilityState === 'visible' && gs && Date.now() - lastPull > 5000) poll();
         });
 
         // แก้ไขในแท็บอื่นของเครื่องเดียวกัน → อัปเดตทันที
         window.addEventListener('storage', (e) => {
             if (e.key === STORAGE_KEY && e.newValue) {
-                try { appData = normalize(JSON.parse(e.newValue)); applyRemoteChange(); } catch {}
+                try { appData = normalize(JSON.parse(e.newValue)); markStale(null); applyRemoteChange(); } catch {}
             } else if (e.key === GS_KEY) {
                 try { gs = JSON.parse(e.newValue || 'null'); } catch {}
                 renderSyncStatus();
@@ -3370,12 +3551,25 @@
             if (renderDeferred && !isEditing()) { renderDeferred = false; updateUI(); }
         }, 0));
 
+        const PAGE_RENDER = {
+            overview: () => { renderLists(); renderSummary(); },
+            loans: (anim) => renderLoans(anim),
+            savings: (anim) => renderSavings(anim), // วาดการ์ดสรุปหน้าแรกด้วย
+            ledger: (anim) => renderLedger(anim)
+        };
+        function renderPage(p) {
+            if (!stalePages.has(p) && renderedOnce.has(p)) return;
+            stalePages.delete(p);
+            const first = !renderedOnce.has(p);
+            renderedOnce.add(p);
+            PAGE_RENDER[p](first);
+        }
+        // วาดใหม่เฉพาะหน้าที่เปิดอยู่ หน้าอื่นรอวาดตอนเปิดดู
         function updateUI() {
             renderDeferred = false;
-            renderLists();
-            renderLoans(true);
-            renderSavings(true); // วาดการ์ดสรุปหน้าแรกด้วย
-            renderLedger(true);
+            markStale(null);
+            renderPage(currentPage);
+            renderLoanBadge();
         }
 
         const ICON_PM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 4v9M7.5 8.5h9M7.5 19h9"/></svg>';
@@ -3875,6 +4069,7 @@
             document.querySelectorAll('.tab').forEach(b => { const on = b.dataset.page === p; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
             $('tabbar').style.setProperty('--i', PAGES.indexOf(p));
             $('tabbar').classList.remove('away');
+            renderPage(p);
             if (p === 'overview') requestAnimationFrame(() => renderChart(yearRows, selectedMonth()));
             if (changed && scroll) window.scrollTo({ top: 0 });
         }
@@ -5822,9 +6017,10 @@
         if (new URLSearchParams(location.search).has('v')) history.replaceState(null, '', location.pathname + location.hash);
         setTDate($('savDate'), todayKey());
         setLoanFilter(loanFilter);
+        currentPage = PAGES.includes(safeGet(PAGE_KEY)) ? safeGet(PAGE_KEY) : 'overview';
         updateUI();
         setYearView(safeGet(YEARVIEW_KEY) === 'table' ? 'table' : 'chart');
-        showPage(PAGES.includes(safeGet(PAGE_KEY)) ? safeGet(PAGE_KEY) : 'overview', false);
+        showPage(currentPage, false);
         renderSyncStatus();
         maybeShowWhatsNew();
         handleConnectLink().then((handled) => { if (!handled && gs) pullCloud(); });
