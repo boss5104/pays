@@ -1792,6 +1792,21 @@
             .add { grid-template-columns: 1fr 96px 42px; }
         }
 
+
+        /* แจ้งเตือนเดือนใหม่ยังไม่มีรายการ */
+        .month-note {
+            display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px;
+            background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+            animation: rise .4s cubic-bezier(.2, .8, .2, 1) backwards;
+        }
+        .month-note.hide { display: none; }
+        .mn-ico { font-size: 22px; line-height: 1; flex-shrink: 0; }
+        .mn-txt { flex: 1; min-width: 0; font-size: 13px; color: var(--text-2); line-height: 1.45; }
+        .mn-txt b { color: var(--text); font-weight: 650; }
+        .mn-btn { flex-shrink: 0; height: 36px; padding: 0 14px; border-radius: 11px; background: var(--accent-grad); color: var(--accent-ink); font-weight: 650; font-size: 13px; white-space: nowrap; box-shadow: 0 6px 16px -8px rgba(201, 150, 62, .8); }
+        .mn-btn:active { transform: scale(.96); }
+        .empty-big .btn-add + .btn-add { margin-left: 6px; }
+
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation: none !important; transition: none !important; }
         }
@@ -1868,6 +1883,12 @@
     </svg>
 
     <main class="wrap">
+      <!-- เดือนที่เลือกยังไม่มีรายการ (เช่น เพิ่งขึ้นเดือนใหม่) → บอกว่าข้อมูลเดือนก่อนยังอยู่ พร้อมปุ่มไปดู -->
+      <div class="month-note hide" id="monthNote" role="status">
+          <span class="mn-ico" aria-hidden="true">📅</span>
+          <span class="mn-txt" id="monthNoteText"></span>
+          <button type="button" class="mn-btn" id="monthNoteBtn"></button>
+      </div>
 
       <!-- ================================ หน้า: ภาพรวม ================================ -->
       <div class="page" data-page="overview">
@@ -2608,8 +2629,11 @@
 
         // ================= Version / Changelog =================
         // ⚠️ ออกเวอร์ชันใหม่: เพิ่มเลข APP_VERSION + รายการใน CHANGELOG แล้วแก้ version.json ให้ตรงกัน
-        const APP_VERSION = '2.11.1';
+        const APP_VERSION = '2.11.2';
         const CHANGELOG = [
+            { v: '2.11.2', date: '1 ธ.ค. 2569', items: [
+                { e: '📅', t: 'ขึ้นเดือนใหม่ ไม่ต้องตกใจ', d: 'ถ้าเดือนที่ดูอยู่ยังไม่มีรายการ (เช่น เพิ่งขึ้นเดือนใหม่) จะมีแถบบอกว่าข้อมูลเดือนก่อนยังอยู่ครบ พร้อมปุ่ม “ดูเดือนก่อน” แตะเดียวไปดูได้ทันที' }
+            ] },
             { v: '2.11.1', date: '30 พ.ย. 2569', items: [
                 { e: '🛟', t: 'กู้คืนข้อมูลอัตโนมัติ', d: 'ถ้าข้อมูลในเครื่องว่าง แอปจะดึงข้อมูลทั้งหมดจาก Google Sheets กลับมาเอง และจะไม่ส่งข้อมูลว่างไปทับชีตอีก (ยกเว้นกด “ล้างข้อมูล” เอง)' },
                 { e: '⬇️', t: 'ปุ่มดึงข้อมูลจากชีต', d: 'เมนู ⋮ → การเชื่อมต่อ Google Sheets → “ดึงข้อมูลทั้งหมดจากชีตมาแทนที่ในเครื่องนี้”' },
@@ -2812,6 +2836,7 @@
             appData.updatedAt = Date.now();
             saveLocal();
             markStale();
+            try { renderMonthNote(); } catch {}
             schedulePush();
         }
 
@@ -3626,7 +3651,7 @@
             renderDeferred = false;
             markStale(null);
             renderPage(currentPage);
-            try { renderLoanBadge(); } catch (e) { console.error(e); }
+            try { renderLoanBadge(); renderMonthNote(); } catch (e) { console.error(e); }
         }
 
         const ICON_PM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 4v9M7.5 8.5h9M7.5 19h9"/></svg>';
@@ -4065,6 +4090,28 @@
             const row = e.target.closest('[data-month]');
             if (row && (e.key === 'Enter' || e.key === ' ') && e.target === row) { e.preventDefault(); selectMonth(row.dataset.month); }
         });
+
+
+        // ---- เดือนที่เลือกยังไม่มีรายการ → ชี้ไปเดือนล่าสุดที่มีข้อมูล (ข้อมูลไม่ได้หาย แค่ขึ้นเดือนใหม่) ----
+        const monthCount = (m) => appData.fixedExpenses.filter(f => f.month === m).length + appData.ledger.filter(t => t.month === m).length + appData.savTx.filter(t => t.date.slice(0, 7) === m).length;
+        function lastDataMonth(before) {
+            let best = '';
+            const see = (m) => { if (m && m < before && m > best) best = m; };
+            appData.fixedExpenses.forEach(f => see(f.month));
+            appData.ledger.forEach(t => see(t.month));
+            appData.savTx.forEach(t => see(t.date.slice(0, 7)));
+            return best;
+        }
+        function renderMonthNote() {
+            const m = selectedMonth(), prev = monthCount(m) ? '' : lastDataMonth(m);
+            $('monthNote').classList.toggle('hide', !prev);
+            if (!prev) return;
+            $('monthNoteText').innerHTML = `<b>${monthTitle(m)}</b> ยังไม่มีรายการ${m === thisMonth ? ' (เพิ่งขึ้นเดือนใหม่)' : ''} — ข้อมูล<b>${monthTitle(prev)}</b>ยังอยู่ครบ`;
+            $('monthNoteBtn').textContent = `ดู ${MONTHS_SHORT[Number(prev.slice(5)) - 1]} ${Number(prev.slice(0, 4)) + 543}`;
+            $('monthNoteBtn').dataset.month = prev;
+        }
+        $('monthNoteBtn').addEventListener('click', (e) => { const m = e.currentTarget.dataset.month; if (m) selectMonth(m); });
+        document.addEventListener('click', (e) => { const b = e.target.closest('[data-goto-month]'); if (b) selectMonth(b.dataset.gotoMonth); });
 
         function selectMonth(key, scroll = true) {
             picker.value = key;
@@ -5658,7 +5705,7 @@
             if (ledDay) $('ledDayChip').innerHTML = `<button type="button" class="chip on" data-clear-day>${ICON_CAL}<span>เฉพาะ ${dateLong(ledDay)}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
 
             if (!all.length) {
-                $('ledTable').innerHTML = `<div class="empty-big"><span class="e">🧾</span><b>ยังไม่มีรายการในเดือนนี้</b><p>กดปุ่ม ± ที่รายรับหรือค่าใช้จ่าย เช่น “เงินเดือน −120 ค่าข้าว” รายการจะมาแสดงในตารางนี้</p><button type="button" class="btn-add" data-led-add>${ICON_PLUS}บันทึกรายการแรก</button></div>`;
+                $('ledTable').innerHTML = `<div class="empty-big"><span class="e">🧾</span><b>ยังไม่มีรายการในเดือนนี้</b><p>กดปุ่ม ± ที่รายรับหรือค่าใช้จ่าย เช่น “เงินเดือน −120 ค่าข้าว” รายการจะมาแสดงในตารางนี้</p><button type="button" class="btn-add" data-led-add>${ICON_PLUS}บันทึกรายการแรก</button>${(() => { const pm = lastDataMonth(selectedMonth()); return pm && appData.ledger.some(t => t.month === pm) ? `<button type="button" class="btn-add" data-goto-month="${pm}">ดู${monthTitle(pm)}</button>` : ''; })()}</div>`;
                 $('ledFoot').innerHTML = '';
                 return;
             }
