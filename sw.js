@@ -1,6 +1,6 @@
 // Service worker: ทำให้แอปเปิดได้แม้ออฟไลน์ และติดตั้งลงหน้าจอได้
 // เปลี่ยนชื่อแคชทุกครั้งที่ออกเวอร์ชันใหม่ (ให้ตรงกับ APP_VERSION ใน index.html และ version.json)
-const CACHE = 'smart-expense-2.10.0';
+const CACHE = 'smart-expense-2.11.0';
 const SHELL = [
   './',
   './index.html',
@@ -33,12 +33,23 @@ self.addEventListener('fetch', (event) => {
   // ไฟล์ตรวจเวอร์ชัน: ดึงจากเน็ตเสมอ ไม่ใช้แคช
   if (url.origin === self.location.origin && url.pathname.endsWith('/version.json')) return;
 
-  // หน้าเว็บ: ลองดึงจากเน็ตก่อน (ได้เวอร์ชันล่าสุด) ถ้าออฟไลน์ใช้จากแคช
+  // หน้าเว็บ: เปิดจากแคชทันที (เร็ว ไม่ต้องรอเน็ต) แล้วอัปเดตแคชเบื้องหลัง
+  // แอปตรวจ version.json เอง ถ้ามีเวอร์ชันใหม่จะรีโหลดด้วย ?v=… → กรณีนั้นดึงจากเน็ตก่อนเสมอ
   if (req.mode === 'navigate') {
+    const fresh = fetch(req)
+      .then((res) => {
+        if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put('./index.html', copy)); }
+        return res;
+      });
+    if (url.searchParams.has('v')) {
+      event.respondWith(fresh.catch(() => caches.match('./index.html')));
+      return;
+    }
     event.respondWith(
-      fetch(req)
-        .then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put('./index.html', copy)); return res; })
-        .catch(() => caches.match('./index.html'))
+      caches.match('./index.html').then((cached) => {
+        if (cached) { event.waitUntil(fresh.catch(() => {})); return cached; }
+        return fresh;
+      })
     );
     return;
   }

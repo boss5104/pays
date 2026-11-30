@@ -40,7 +40,18 @@ const DATA_SHEETS = [FIXED_SHEET, INCOME_SHEET, LOAN_SHEET, LOAN_PAY_SHEET, SAV_
 //   v4: ผ่อน — ค่าใช้จ่ายเพิ่ม/จ่ายจริง · เงินฝาก — ประเภท/ฝากต่อเดือน
 //   v5: ผ่อน — ค่างวดงวดแรก (ต่างจากงวดอื่นได้) · v6: ลงจ่ายแยกรายงวด
 //   v7: ตารางรายรับรายจ่าย (ปรับยอด +/− ของรายรับ/ค่าใช้จ่าย พร้อมระบุค่าอะไร)
-const VERSION = 7;
+//   v8: ซิงก์เร็วขึ้น — เก็บเวลาแก้ไขแยกตามหมวด แอปโหลด/บันทึกเฉพาะหมวดที่เปลี่ยน ไม่ต้องอ่าน-เขียนทุกแผ่นงานทุกครั้ง
+const VERSION = 8;
+
+// หมวดข้อมูล → แผ่นงานที่เกี่ยวข้อง (แอปขอโหลด/บันทึกเป็นหมวด)
+const SECTIONS = {
+  fixed: [FIXED_SHEET],
+  incomes: [INCOME_SHEET],
+  loans: [LOAN_SHEET, LOAN_PAY_SHEET],
+  sav: [SAV_ACC_SHEET, SAV_TX_SHEET],
+  ledger: [LEDGER_SHEET]
+};
+const SECTION_NAMES = Object.keys(SECTIONS);
 
 function doGet(e) {
   return respond_(handle_((e && e.parameter) || {}));
@@ -62,15 +73,19 @@ function handle_(p) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     switch (p.action || 'load') {
       case 'ping': // เบา ๆ: แอปเรียกทุก 15 วินาทีเพื่อตรวจว่ามีการแก้ไขจากเครื่องอื่นหรือไม่
-        return { ok: true, updatedAt: getUpdatedAt_(ss), version: VERSION };
-      case 'load':
-        return { ok: true, data: readAll_(ss), sheetUrl: ss.getUrl(), sheetName: ss.getName(), version: VERSION };
+        return { ok: true, updatedAt: getUpdatedAt_(ss), stamps: getStamps_(ss), version: VERSION };
+      case 'load': {
+        // only=fixed,loans → อ่านเฉพาะหมวดที่ขอ (ไม่ระบุ = ทุกหมวด)
+        const only = String(p.only || '').split(',').filter(function (x) { return SECTIONS[x]; });
+        const data = readAll_(ss, only.length ? only : SECTION_NAMES);
+        return { ok: true, data: data, stamps: getStamps_(ss), sheetUrl: ss.getUrl(), sheetName: ss.getName(), version: VERSION };
+      }
       case 'save': {
         const lock = LockService.getScriptLock();
         lock.waitLock(20000);
         try {
           const at = writeAll_(ss, p.data || {});
-          return { ok: true, updatedAt: at, sheetUrl: ss.getUrl(), sheetName: ss.getName(), version: VERSION };
+          return { ok: true, updatedAt: at, stamps: getStamps_(ss), sheetUrl: ss.getUrl(), sheetName: ss.getName(), version: VERSION };
         } finally {
           lock.releaseLock();
         }
@@ -90,7 +105,9 @@ function respond_(obj) {
 // ถ้าแก้ข้อมูลในชีตด้วยมือ ให้บันทึกเวลาแก้ไข เพื่อให้แอปดึงข้อมูลใหม่ไปใช้
 function onEdit(e) {
   const name = e && e.range && e.range.getSheet().getName();
-  if (DATA_SHEETS.indexOf(name) >= 0) setUpdatedAt_(e.source, Date.now());
+  if (DATA_SHEETS.indexOf(name) < 0) return;
+  const sec = SECTION_NAMES.filter(function (k) { return SECTIONS[k].indexOf(name) >= 0; });
+  setUpdatedAt_(e.source, Date.now(), sec);
 }
 
 // (ไม่บังคับ) กดรันฟังก์ชันนี้ในหน้า Apps Script เพื่อสร้างแผ่นงานและอนุญาตสิทธิ์ล่วงหน้า
@@ -100,12 +117,20 @@ function setup() {
 
 // ---------------- อ่าน / เขียนข้อมูล ----------------
 
-function readAll_(ss) {
+function readAll_(ss, secs) {
+  secs = secs || SECTION_NAMES;
   const tz = ss.getSpreadsheetTimeZone();
-  const fixedSh = getSheet_(ss, FIXED_SHEET, FIXED_HEADERS);
-  const incomeSh = getSheet_(ss, INCOME_SHEET, INCOME_HEADERS);
+  const out = { updatedAt: getUpdatedAt_(ss) };
+  if (secs.indexOf('fixed') >= 0) out.fixedExpenses = readFixed_(ss, tz);
+  if (secs.indexOf('incomes') >= 0) out.customIncomes = readIncomes_(ss, tz);
+  if (secs.indexOf('loans') >= 0) out.loans = readLoans_(ss, tz);
+  if (secs.indexOf('sav') >= 0) { const sv = readSav_(ss, tz); out.savAccounts = sv.savAccounts; out.savTx = sv.savTx; }
+  if (secs.indexOf('ledger') >= 0) out.ledger = readLedger_(ss, tz);
+  return out;
+}
 
-  const fixedExpenses = readRows_(fixedSh, FIXED_HEADERS.length, 4)
+function readFixed_(ss, tz) {
+  return readRows_(getSheet_(ss, FIXED_SHEET, FIXED_HEADERS), FIXED_HEADERS.length, 4)
     .map(function (r) {
       return {
         id: r.id,
@@ -116,13 +141,17 @@ function readAll_(ss) {
       };
     })
     .filter(function (x) { return x.name && x.month; });
+}
 
-  const customIncomes = readRows_(incomeSh, INCOME_HEADERS.length, 2)
+function readIncomes_(ss, tz) {
+  return readRows_(getSheet_(ss, INCOME_SHEET, INCOME_HEADERS), INCOME_HEADERS.length, 2)
     .map(function (r) {
       return { id: r.id, name: String(r.v[0]).trim(), amount: toNum_(r.v[1]), used: toMonthList_(r.v[3], tz) };
     })
     .filter(function (x) { return x.name; });
+}
 
+function readLoans_(ss, tz) {
   // ---- ผ่อนชำระ: ข้อมูลรายการอยู่แผ่นงาน "ผ่อนชำระ" และสถานะแต่ละงวดอยู่แผ่นงาน "งวดผ่อน" ----
   const loans = readRows_(getSheet_(ss, LOAN_SHEET, LOAN_HEADERS), LOAN_HEADERS.length, 7)
     .map(function (r) {
@@ -161,7 +190,10 @@ function readAll_(ss) {
     }
     if (paid || date || note || actual !== null || inst !== null || items !== null) l.pays.push({ n: n, paid: paid, date: date, note: note, inst: inst, items: items, actual: actual });
   });
+  return loans;
+}
 
+function readSav_(ss, tz) {
   // ---- เงินฝาก ----
   const savAccounts = readRows_(getSheet_(ss, SAV_ACC_SHEET, SAV_ACC_HEADERS), SAV_ACC_HEADERS.length, 4)
     .map(function (r) {
@@ -183,9 +215,12 @@ function readAll_(ss) {
       };
     })
     .filter(function (x) { return x.amount && x.date; });
+  return { savAccounts: savAccounts, savTx: savTx };
+}
 
+function readLedger_(ss, tz) {
   // ---- รายรับรายจ่าย (ปรับยอด +/−) ----
-  const ledger = readRows_(getSheet_(ss, LEDGER_SHEET, LEDGER_HEADERS), LEDGER_HEADERS.length, 7)
+  return readRows_(getSheet_(ss, LEDGER_SHEET, LEDGER_HEADERS), LEDGER_HEADERS.length, 7)
     .map(function (r) {
       const date = toDate_(r.v[0], tz);
       return {
@@ -194,25 +229,27 @@ function readAll_(ss) {
       };
     })
     .filter(function (x) { return x.amount && x.date && (x.ref || x.name); });
-
-  return {
-    fixedExpenses: fixedExpenses, customIncomes: customIncomes, loans: loans,
-    savAccounts: savAccounts, savTx: savTx, ledger: ledger, updatedAt: getUpdatedAt_(ss)
-  };
 }
 
+// เขียนเฉพาะหมวดที่ส่งมา (หมวดที่ไม่ได้ส่งมา = ไม่เปลี่ยน ไม่แตะแผ่นงาน)
 function writeAll_(ss, data) {
-  const fixed = (data.fixedExpenses || []).map(function (f) {
-    return [String(f.month || ''), String(f.name || ''), toNum_(f.amount), !!f.paid, String(f.id || Utilities.getUuid())];
-  });
-  fixed.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
-  const incomes = (data.customIncomes || []).map(function (i) {
-    const used = (Array.isArray(i.used) ? i.used : []).map(String).filter(function (m) { return /^\d{4}-\d{2}$/.test(m); });
-    return [String(i.name || ''), toNum_(i.amount), String(i.id || Utilities.getUuid()), used.join(', ')];
-  });
-
-  writeTable_(getSheet_(ss, FIXED_SHEET, FIXED_HEADERS), FIXED_HEADERS.length, fixed, { textCols: [1, 2, 5], moneyCol: 3, checkCol: 4 });
-  writeTable_(getSheet_(ss, INCOME_SHEET, INCOME_HEADERS), INCOME_HEADERS.length, incomes, { textCols: [1, 3, 4], moneyCol: 2 });
+  const written = [];
+  if (Array.isArray(data.fixedExpenses)) {
+    const fixed = data.fixedExpenses.map(function (f) {
+      return [String(f.month || ''), String(f.name || ''), toNum_(f.amount), !!f.paid, String(f.id || Utilities.getUuid())];
+    });
+    fixed.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
+    writeTable_(getSheet_(ss, FIXED_SHEET, FIXED_HEADERS), FIXED_HEADERS.length, fixed, { textCols: [1, 2, 5], moneyCol: 3, checkCol: 4 });
+    written.push('fixed');
+  }
+  if (Array.isArray(data.customIncomes)) {
+    const incomes = data.customIncomes.map(function (i) {
+      const used = (Array.isArray(i.used) ? i.used : []).map(String).filter(function (m) { return /^\d{4}-\d{2}$/.test(m); });
+      return [String(i.name || ''), toNum_(i.amount), String(i.id || Utilities.getUuid()), used.join(', ')];
+    });
+    writeTable_(getSheet_(ss, INCOME_SHEET, INCOME_HEADERS), INCOME_HEADERS.length, incomes, { textCols: [1, 3, 4], moneyCol: 2 });
+    written.push('incomes');
+  }
 
   // แอปเวอร์ชันเก่าไม่ได้ส่งข้อมูลผ่อนชำระ/เงินฝากมา → ไม่แตะแผ่นงานเหล่านั้น (กันข้อมูลหาย)
   if (Array.isArray(data.loans)) {
@@ -244,6 +281,7 @@ function writeAll_(ss, data) {
     });
     writeTable_(getSheet_(ss, LOAN_SHEET, LOAN_HEADERS), LOAN_HEADERS.length, loanRows, { textCols: [1, 2, 5, 7, 8, 9], moneyCol: [4, 10, 11] });
     writeTable_(getSheet_(ss, LOAN_PAY_SHEET, LOAN_PAY_HEADERS), LOAN_PAY_HEADERS.length, payRows, { textCols: [1, 3, 5, 6, 7, 10], checkCol: 4, moneyCol: [8, 9] });
+    written.push('loans');
   }
   if (Array.isArray(data.savAccounts) && Array.isArray(data.savTx)) {
     const accName = {};
@@ -259,6 +297,7 @@ function writeAll_(ss, data) {
     txRows.sort(function (a, b) { return a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0; }); // ใหม่สุดอยู่บน
     writeTable_(getSheet_(ss, SAV_ACC_SHEET, SAV_ACC_HEADERS), SAV_ACC_HEADERS.length, accRows, { textCols: [1, 2, 4, 5, 6], moneyCol: [3, 7] });
     writeTable_(getSheet_(ss, SAV_TX_SHEET, SAV_TX_HEADERS), SAV_TX_HEADERS.length, txRows, { textCols: [1, 2, 3, 5, 6, 7], moneyCol: 4 });
+    written.push('sav');
   }
 
   // แอปเวอร์ชันเก่าไม่ได้ส่งรายการรับ-จ่ายมา → ไม่แตะแผ่นงานนี้
@@ -271,10 +310,11 @@ function writeAll_(ss, data) {
     });
     ledRows.sort(function (a, b) { return a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0; }); // ใหม่สุดอยู่บน
     writeTable_(getSheet_(ss, LEDGER_SHEET, LEDGER_HEADERS), LEDGER_HEADERS.length, ledRows, { textCols: [1, 2, 3, 4, 7, 8, 9], moneyCol: [5, 6] });
+    written.push('ledger');
   }
 
   const at = toNum_(data.updatedAt) || Date.now();
-  setUpdatedAt_(ss, at);
+  setUpdatedAt_(ss, at, written);
   return at;
 }
 
@@ -342,14 +382,32 @@ function getUpdatedAt_(ss) {
   return sh ? toNum_(sh.getRange('B1').getValue()) : 0;
 }
 
-function setUpdatedAt_(ss, at) {
+// เวลาแก้ไขล่าสุดแยกตามหมวด { fixed: ms, loans: ms, ... } (เก็บเป็น JSON ใน _meta!B2)
+function getStamps_(ss) {
+  const sh = ss.getSheetByName(META_SHEET);
+  let st = {};
+  if (sh) { try { st = JSON.parse(String(sh.getRange('B2').getValue() || '{}')) || {}; } catch (err) { st = {}; } }
+  const out = {};
+  SECTION_NAMES.forEach(function (k) { out[k] = toNum_(st[k]); });
+  return out;
+}
+
+// secs = หมวดที่เพิ่งแก้ไข → ประทับเวลาให้หมวดนั้น (แอปจะโหลดเฉพาะหมวดที่เวลาเปลี่ยน)
+function setUpdatedAt_(ss, at, secs) {
   let sh = ss.getSheetByName(META_SHEET);
   if (!sh) {
     sh = ss.insertSheet(META_SHEET);
     sh.getRange('A1').setValue('updatedAt');
+    sh.getRange('A2').setValue('stamps');
     sh.hideSheet();
   }
   sh.getRange('B1').setValue(at);
+  if (secs && secs.length) {
+    const st = getStamps_(ss);
+    // ประทับเวลาไม่ซ้ำกับค่าเดิม แม้บันทึกซ้ำภายในมิลลิวินาทีเดียวกัน
+    secs.forEach(function (k) { st[k] = Math.max(at, st[k] + 1); });
+    sh.getRange('B2').setNumberFormat('@').setValue(JSON.stringify(st));
+  }
 }
 
 function toMonth_(v, tz) {
