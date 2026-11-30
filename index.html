@@ -2328,6 +2328,7 @@
                         <button type="button" class="btn btn-primary" id="gsSyncNow">ซิงก์ตอนนี้</button>
                         <a class="btn btn-ghost" id="gsOpenSheet" href="#" target="_blank" rel="noopener">เปิดชีต ↗</a>
                     </div>
+                    <button type="button" class="btn btn-ghost" id="gsRestore">ดึงข้อมูลทั้งหมดจากชีตมาแทนที่ในเครื่องนี้</button>
                     <button type="button" class="btn btn-ghost" id="gsCopyLink">คัดลอกลิงก์สำหรับเชื่อมเครื่องอื่น</button>
                     <button type="button" class="btn btn-danger" id="gsDisconnect">ยกเลิกการเชื่อมต่อ</button>
                 </div>
@@ -2601,13 +2602,19 @@
         const PAGE_KEY = 'smart_expense_page';
         const LOANFILTER_KEY = 'smart_expense_loanfilter';
         const SCRIPT_VERSION = 8;                    // โค้ด Apps Script เวอร์ชันล่าสุด (… + ตารางรายรับรายจ่าย + v8 ซิงก์เฉพาะหมวดที่เปลี่ยน)
+        const LASTGOOD_KEY = 'smart_expense_lastgood'; // สำเนาข้อมูลล่าสุดที่ไม่ว่าง (กู้คืนได้ถ้าข้อมูลในเครื่องหาย)
         const INC_KEY = 'smart_expense_include';     // การ์ดยอดคงเหลือ: เลือกยอดที่นำมารวม
         const SAVEXCL_KEY = 'smart_expense_sav_excl'; // บัญชีเงินฝากที่ไม่นำมารวมยอด
 
         // ================= Version / Changelog =================
         // ⚠️ ออกเวอร์ชันใหม่: เพิ่มเลข APP_VERSION + รายการใน CHANGELOG แล้วแก้ version.json ให้ตรงกัน
-        const APP_VERSION = '2.11.0';
+        const APP_VERSION = '2.11.1';
         const CHANGELOG = [
+            { v: '2.11.1', date: '30 พ.ย. 2569', items: [
+                { e: '🛟', t: 'กู้คืนข้อมูลอัตโนมัติ', d: 'ถ้าข้อมูลในเครื่องว่าง แอปจะดึงข้อมูลทั้งหมดจาก Google Sheets กลับมาเอง และจะไม่ส่งข้อมูลว่างไปทับชีตอีก (ยกเว้นกด “ล้างข้อมูล” เอง)' },
+                { e: '⬇️', t: 'ปุ่มดึงข้อมูลจากชีต', d: 'เมนู ⋮ → การเชื่อมต่อ Google Sheets → “ดึงข้อมูลทั้งหมดจากชีตมาแทนที่ในเครื่องนี้”' },
+                { e: '💾', t: 'สำรองในเครื่องอัตโนมัติ', d: 'เก็บสำเนาข้อมูลล่าสุดไว้ในเครื่อง ถ้าข้อมูลหายจะกู้กลับมาให้ทันที' }
+            ] },
             { v: '2.11.0', date: '30 พ.ย. 2569', items: [
                 { e: '⚡', t: 'เปิดแอปและซิงก์เร็วขึ้นมาก', d: 'เปิดแอปจากเครื่องทันทีไม่ต้องรอเน็ต · ซิงก์จะเช็กก่อนว่ามีอะไรเปลี่ยน แล้วโหลดเฉพาะหมวดที่เปลี่ยน (ค่าใช้จ่าย · รายรับ · ผ่อน · เงินฝาก · รายรับรายจ่าย) ไม่โหลดซ้ำทั้งหมด' },
                 { e: '📤', t: 'บันทึกเฉพาะส่วนที่แก้', d: 'แก้ไขอะไร ส่งขึ้น Google Sheets เฉพาะหมวดนั้น — บันทึกเสร็จไวขึ้น (อัปเดตโค้ด Apps Script เป็นเวอร์ชันล่าสุดเพื่อใช้ความเร็วเต็มที่)' },
@@ -2780,7 +2787,25 @@
         })();
 
         const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-        const saveLocal = () => safeSet(STORAGE_KEY, JSON.stringify(appData));
+        function saveLocal() {
+            const json = JSON.stringify(appData);
+            safeSet(STORAGE_KEY, json);
+            if (hasData(appData)) safeSet(LASTGOOD_KEY, json);
+        }
+        // ข้อมูลในเครื่องว่าง แต่เคยมีข้อมูล → ใช้สำเนาล่าสุดกลับมา
+        (function recoverLastGood() {
+            if (hasData(appData)) { if (!safeGet(LASTGOOD_KEY)) saveLocal(); return; }
+            try { const d = normalize(JSON.parse(safeGet(LASTGOOD_KEY) || 'null')); if (!hasData(d)) return;
+                appData = d;
+                safeSet(STORAGE_KEY, JSON.stringify(d));
+                // ไม่รู้ว่าสำเนานี้ใหม่กว่าชีตหรือไม่ → ให้ซิงก์ครั้งถัดไปโหลดจากชีตมาเทียบก่อน ไม่ส่งทับทันที
+                safeDel(PENDING_KEY);
+                const g = JSON.parse(safeGet(GS_KEY) || 'null');
+                if (g) { delete g.hashes; delete g.stamps; safeSet(GS_KEY, JSON.stringify(g)); }
+            } catch {}
+        })();
+        // ล้างข้อมูลทั้งหมดโดยตั้งใจ (เมนู “ล้างข้อมูล”) เท่านั้นที่ส่งข้อมูลว่างขึ้นชีตได้
+        let allowEmptyPush = false;
 
         // บันทึกทุกครั้งที่แก้ไข: ลงเครื่องทันที แล้วส่งขึ้น Google Sheets (ถ้าเชื่อมต่อไว้)
         function saveData() {
@@ -3100,6 +3125,11 @@
             if (!gs) return;
             if (pushing) { pushAgain = true; return; }
             clearTimeout(pushTimer);
+            // ป้องกันข้อมูลหาย: ในเครื่องว่าง (เช่นที่เก็บข้อมูลของเบราว์เซอร์ถูกล้าง) → ไม่ส่งไปทับชีต ดึงจากชีตแทน
+            if (!hasData(appData) && !allowEmptyPush) {
+                safeDel(PENDING_KEY);
+                return pullCloud({ full: true, replace: true });
+            }
             pushing = true;
             try {
                 const payload = cloudPayload(), hashes = secHashes(payload);
@@ -3113,6 +3143,7 @@
                 if (!secs.length) { safeDel(PENDING_KEY); setSync('ok'); return; } // ไม่มีอะไรเปลี่ยน ไม่ต้องส่ง
                 setSync('syncing');
                 const json = await gsCall('save', { data });
+                allowEmptyPush = false;
                 safeDel(PENDING_KEY);
                 rememberSheet(json);
                 rememberStamps(json.stamps, secs);
@@ -3129,9 +3160,12 @@
 
         // ดึงข้อมูลจากชีต: ตรวจก่อนว่ามีอะไรเปลี่ยน (ping) แล้วโหลดเฉพาะที่จำเป็น
         // background = ตรวจอัตโนมัติเบื้องหลัง (ไม่แสดงสถานะ "กำลังซิงก์") · full = บังคับโหลดทั้งหมด · ping = ผล ping ที่มีอยู่แล้ว
-        async function pullCloud({ silent = true, background = false, full = false, ping = null } = {}) {
+        // replace = ใช้ข้อมูลจากชีตแทนข้อมูลในเครื่องทั้งหมด (กู้คืน)
+        async function pullCloud({ silent = true, background = false, full = false, ping = null, replace = false } = {}) {
             if (!gs || pushing || pulling) return;
-            if (safeGet(PENDING_KEY) === '1') return pushCloud(); // มีการแก้ไขในเครื่องที่ยังไม่ได้ส่ง
+            // ในเครื่องไม่มีข้อมูลเลย → โหลดทั้งหมดจากชีตมาใช้เสมอ (ไม่เชื่อเวลาแก้ไขในเครื่อง)
+            if (!hasData(appData) && !allowEmptyPush) { full = true; replace = true; safeDel(PENDING_KEY); }
+            if (!replace && safeGet(PENDING_KEY) === '1') return pushCloud(); // มีการแก้ไขในเครื่องที่ยังไม่ได้ส่ง
             pulling = true;
             lastPull = Date.now();
             if (!background) setSync('syncing');
@@ -3149,13 +3183,14 @@
                         return;
                     }
                 }
-                if (canPartial()) {
+                if (canPartial() && !replace) {
                     const secs = only || SEC_NAMES;
                     const json = await gsCall('load', secs.length < SEC_NAMES.length ? { only: secs.join(',') } : null);
                     rememberSheet(json);
                     if (safeGet(PENDING_KEY) === '1') { pulling = false; return pushCloud(); } // แก้ไขระหว่างรอ
                     const cloud = normalize(json.data), next = { ...appData };
-                    secs.forEach(s => SECTIONS[s].forEach(k => { next[k] = cloud[k]; }));
+                    // แทนที่เฉพาะหมวดที่ชีตส่งมาจริง (ไม่มีในคำตอบ = ไม่แตะข้อมูลในเครื่อง)
+                    secs.forEach(s => SECTIONS[s].forEach(k => { if (Array.isArray(json.data?.[k])) next[k] = cloud[k]; }));
                     next.updatedAt = Math.max(appData.updatedAt || 0, cloud.updatedAt || 0);
                     const before = secHashes(appData), after = secHashes(next);
                     const changed = secs.some(s => before[s] !== after[s]);
@@ -3176,8 +3211,20 @@
                 const json = await gsCall('load');
                 rememberSheet(json);
                 const cloud = keepLocalUsed(normalize(json.data), json);
-                if (safeGet(PENDING_KEY) === '1') { pulling = false; return pushCloud(); } // แก้ไขระหว่างรอ
-                if (cloud.updatedAt > (appData.updatedAt || 0)) {
+                if (!replace && safeGet(PENDING_KEY) === '1') { pulling = false; return pushCloud(); } // แก้ไขระหว่างรอ
+                if (replace && hasData(cloud)) {
+                    appData = { ...cloud, updatedAt: Math.max(cloud.updatedAt || 0, appData.updatedAt || 0) || Date.now() };
+                    saveLocal();
+                    safeDel(PENDING_KEY);
+                    rememberStamps(json.stamps);
+                    if (canPartial()) gs.hashes = secHashes(cloudPayload());
+                    saveGs();
+                    markStale(null);
+                    applyRemoteChange();
+                    toast(`กู้คืนข้อมูลจาก Google Sheets แล้ว (${itemCount(appData)} รายการ) ✓`);
+                } else if (replace) {
+                    if (!silent) toast('ในชีตยังไม่มีข้อมูล');
+                } else if (cloud.updatedAt > (appData.updatedAt || 0)) {
                     appData = cloud;
                     saveLocal();
                     markStale(null);
@@ -3291,6 +3338,12 @@
         $('syncMenuBtn').addEventListener('click', openGs);
         $('syncStatus').addEventListener('click', openGs);
         $('gsSyncNow').addEventListener('click', () => pullCloud({ silent: false, full: true }));
+        $('gsRestore').addEventListener('click', async () => {
+            if (!(await confirmDialog('ดึงข้อมูลจาก Google Sheets?', 'ข้อมูลในเครื่องนี้จะถูกแทนที่ด้วยข้อมูลในชีตทั้งหมด (ข้อมูลในชีตไม่เปลี่ยน) — ใช้เมื่อข้อมูลในแอปหายหรือไม่ตรงกับชีต', 'ดึงข้อมูลจากชีต', 'ยกเลิก', 'btn-primary'))) return;
+            clearTimeout(pushTimer);
+            safeDel(PENDING_KEY);
+            await pullCloud({ silent: false, full: true, replace: true });
+        });
         $('gsCopyCode').addEventListener('click', () => { $('gsCode').select(); copyText($('gsCode').value, 'คัดลอกโค้ดแล้ว นำไปวางใน Apps Script ได้เลย'); });
         $('gsCopyCode2').addEventListener('click', () => { $('gsCode2').select(); copyText($('gsCode2').value, 'คัดลอกโค้ดใหม่แล้ว นำไปวางแทนโค้ดเดิมใน Apps Script'); });
         $('gsForm').addEventListener('submit', async (e) => {
@@ -3509,6 +3562,8 @@
         $('resetBtn').addEventListener('click', async () => {
             if (!(await confirmDialog('ล้างข้อมูลทั้งหมด?', 'รายรับ ค่าใช้จ่าย รายการผ่อน และเงินฝากทั้งหมดจะถูกลบถาวร ไม่สามารถกู้คืนได้', 'ล้างข้อมูล'))) return;
             appData = normalize({});
+            allowEmptyPush = true;
+            safeDel(LASTGOOD_KEY);
             saveData(); updateUI();
             toast('ล้างข้อมูลเรียบร้อย');
         });
@@ -3562,14 +3617,16 @@
             stalePages.delete(p);
             const first = !renderedOnce.has(p);
             renderedOnce.add(p);
-            PAGE_RENDER[p](first);
+            // หน้าใดวาดไม่สำเร็จ ไม่ให้กระทบหน้าอื่นและการซิงก์
+            try { PAGE_RENDER[p](first); }
+            catch (e) { console.error('render', p, e); stalePages.add(p); toast('แสดงผลบางส่วนไม่สำเร็จ — ข้อมูลยังอยู่ครบ ลองรีเฟรช'); }
         }
         // วาดใหม่เฉพาะหน้าที่เปิดอยู่ หน้าอื่นรอวาดตอนเปิดดู
         function updateUI() {
             renderDeferred = false;
             markStale(null);
             renderPage(currentPage);
-            renderLoanBadge();
+            try { renderLoanBadge(); } catch (e) { console.error(e); }
         }
 
         const ICON_PM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 4v9M7.5 8.5h9M7.5 19h9"/></svg>';
