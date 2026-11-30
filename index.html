@@ -1526,7 +1526,8 @@
         .pie-body { display: grid; grid-template-columns: 188px minmax(0, 1fr); gap: 18px; align-items: start; }
         .pie-wrap { position: relative; width: 188px; aspect-ratio: 1; }
         .pie-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
-        .pie-wrap circle { fill: none; stroke-width: 15; transition: stroke-width .2s, opacity .2s; cursor: pointer; }
+        .pie-wrap circle { fill: none; stroke-width: 15; cursor: pointer; }
+        .pie-wrap circle.seg { transition: opacity .15s; }
         .pie-wrap circle.track { stroke: var(--surface-2); cursor: default; }
         .pie-wrap circle.hit { stroke: transparent; stroke-width: 26; }
         .pie-wrap.has-sel circle.seg { opacity: .32; }
@@ -1536,9 +1537,11 @@
         .pie-c b { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.25; }
         .pie-c small { font-size: 11.5px; color: var(--text-2); }
         .pie-legend { display: grid; gap: 2px; max-height: 440px; overflow-y: auto; margin-right: -4px; padding-right: 4px; }
-        .pl-row { display: grid; grid-template-columns: 10px 24px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 6px; border-radius: 10px; text-align: left; width: 100%; font-size: 13px; transition: background .15s, opacity .15s; }
+        .pl-row { display: grid; grid-template-columns: 10px 24px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 6px; border-radius: 10px; text-align: left; width: 100%; font-size: 13px; }
         .pl-row:hover, .pl-row.sel { background: var(--surface-2); }
-        .pie-legend.has-sel .pl-row:not(.sel) { opacity: .5; }
+        .pl-row.sel { box-shadow: inset 3px 0 0 var(--accent); }
+        .pl-more { width: 100%; padding: 8px; margin-top: 2px; border-radius: 10px; font-size: 12.5px; font-weight: 500; color: var(--accent); }
+        .pl-more:hover { background: var(--surface-2); }
         .pl-row .sw { width: 10px; height: 10px; border-radius: 3px; }
         .pl-row .e { font-size: 16px; text-align: center; }
         .pl-row .k { min-width: 0; }
@@ -1806,6 +1809,15 @@
         .mn-btn { flex-shrink: 0; height: 36px; padding: 0 14px; border-radius: 11px; background: var(--accent-grad); color: var(--accent-ink); font-weight: 650; font-size: 13px; white-space: nowrap; box-shadow: 0 6px 16px -8px rgba(201, 150, 62, .8); }
         .mn-btn:active { transform: scale(.96); }
         .empty-big .btn-add + .btn-add { margin-left: 6px; }
+
+        /* ---- ลื่นขึ้นบนมือถือ: แอนิเมชันวนไม่รู้จบทำให้ต้องวาดหน้าจอใหม่ทุกเฟรม → เล่นแค่ไม่กี่รอบแล้วหยุด ---- */
+        .hero::before { animation-iteration-count: 2; }
+        .hero .kpi { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(255, 255, 255, 0.07); }
+        .tab-badge { animation-iteration-count: 3; }
+        .badge.overdue, .badge.today { animation-iteration-count: 3; }
+        .lc-bar > span::after { animation-iteration-count: 2; }
+        .empty-big .e { animation-iteration-count: 2; }
+        #pieCard { contain: layout paint; }
 
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -2629,8 +2641,12 @@
 
         // ================= Version / Changelog =================
         // ⚠️ ออกเวอร์ชันใหม่: เพิ่มเลข APP_VERSION + รายการใน CHANGELOG แล้วแก้ version.json ให้ตรงกัน
-        const APP_VERSION = '2.11.2';
+        const APP_VERSION = '2.11.3';
         const CHANGELOG = [
+            { v: '2.11.3', date: '1 ธ.ค. 2569', items: [
+                { e: '🥧', t: 'กราฟวงกลมลื่นขึ้นมาก ไม่ค้าง', d: 'แตะชิ้นกราฟ สลับรายจ่าย/รายรับ และดูทั้งปีเร็วขึ้นหลายเท่า · กราฟคำนวณเมื่อเลื่อนมาถึงเท่านั้น · รายการย่อยใน “อื่น ๆ” แสดงก่อน 12 รายการ กด “ดูอีก” เพื่อดูทั้งหมด' },
+                { e: '⚡', t: 'ทั้งแอปเบาขึ้น', d: 'คำนวณยอดและจัดรูปแบบตัวเลขเร็วขึ้น · เอฟเฟกต์แสงและป้ายเด้งเล่นไม่กี่รอบแล้วหยุด ไม่กินแรงเครื่องตลอดเวลา' }
+            ] },
             { v: '2.11.2', date: '1 ธ.ค. 2569', items: [
                 { e: '📅', t: 'ขึ้นเดือนใหม่ ไม่ต้องตกใจ', d: 'ถ้าเดือนที่ดูอยู่ยังไม่มีรายการ (เช่น เพิ่งขึ้นเดือนใหม่) จะมีแถบบอกว่าข้อมูลเดือนก่อนยังอยู่ครบ พร้อมปุ่ม “ดูเดือนก่อน” แตะเดียวไปดูได้ทันที' }
             ] },
@@ -2834,6 +2850,7 @@
         // บันทึกทุกครั้งที่แก้ไข: ลงเครื่องทันที แล้วส่งขึ้น Google Sheets (ถ้าเชื่อมต่อไว้)
         function saveData() {
             appData.updatedAt = Date.now();
+            ledIdx = null; // ข้อมูลเปลี่ยน → สร้างดัชนีใหม่
             saveLocal();
             markStale();
             try { renderMonthNote(); } catch {}
@@ -2847,7 +2864,9 @@
 
         // ================= Helpers =================
         const $ = (id) => document.getElementById(id);
-        const fmt = (n) => n.toLocaleString('th-TH', { maximumFractionDigits: 2 });
+        // สร้างตัวจัดรูปแบบตัวเลขครั้งเดียว (toLocaleString สร้างใหม่ทุกครั้ง ช้ามากเมื่อเรียกหลายร้อยครั้ง)
+        const NUM_FMT = new Intl.NumberFormat('th-TH', { maximumFractionDigits: 2 });
+        const fmt = (n) => NUM_FMT.format(n);
         const baht = (n) => fmt(n) + ' ฿';
         const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const sum = (arr) => arr.reduce((s, x) => s + x.amount, 0);
@@ -3596,8 +3615,22 @@
         // ================= Calculation =================
         // คงเหลือใช้ได้ = รายรับที่ยังไม่ติ๊ก "ใช้แล้ว" − ค่าใช้จ่ายที่ยังไม่ติ๊ก "จ่ายแล้ว"
         // ---- ปรับยอด +/− (ตารางรายรับรายจ่าย): ยอดของรายการในเดือนนั้น = ยอดตั้งต้น + Σ ยอดที่ปรับ ----
-        const ledMonth = (ref, month) => appData.ledger.filter(t => t.ref === ref && t.month === month);
-        const adjOf = (ref, month) => ledMonth(ref, month).reduce((s, t) => s + t.amount, 0);
+        const ledMonth = (ref, month) => ledIndex().list.get(ref + '|' + month) || NO_LED;
+        // ดัชนี ref|เดือน → รายการ / ยอดรวม (สร้างใหม่เมื่อข้อมูลเปลี่ยนเท่านั้น)
+        let ledIdx = null;
+        function ledIndex() {
+            const L = appData.ledger;
+            if (ledIdx && ledIdx.src === L && ledIdx.len === L.length && ledIdx.at === appData.updatedAt) return ledIdx;
+            const list = new Map(), total = new Map();
+            L.forEach(t => {
+                const k = t.ref + '|' + t.month;
+                const a = list.get(k); if (a) a.push(t); else list.set(k, [t]);
+                total.set(k, (total.get(k) || 0) + t.amount);
+            });
+            return (ledIdx = { src: L, len: L.length, at: appData.updatedAt, list, total });
+        }
+        const NO_LED = Object.freeze([]);
+        const adjOf = (ref, month) => ledIndex().total.get(ref + '|' + month) || 0;
         const effAmt = (x, kind, month) => x.amount + adjOf(x.id, kind === 'exp' ? x.month : month);
         const ledItem = (t) => (t.kind === 'exp' ? appData.fixedExpenses : appData.customIncomes).find(x => x.id === t.ref) || null;
         const ledFlow = (t) => t.kind === 'exp' ? -t.amount : t.amount; // + เงินเข้า / − เงินออก
@@ -3767,7 +3800,7 @@
             countTo($('fixedHeadTotal'), c.expTotal, baht);
             $('fixedMonthText').textContent = `${MONTHS_SHORT[Number(month.slice(5)) - 1]} ${Number(month.slice(0, 4)) + 543} · ติ๊ก ✓ = จ่ายแล้ว`;
             renderMonthTotal();
-            renderPie();
+            schedulePie();
 
             renderYear(month);
         }
@@ -3849,7 +3882,8 @@
         // ---- สรุปรายรับ–รายจ่าย: กราฟวงกลม "หมดไปกับอะไรบ้าง" ----
         const PIE_KEY = 'smart_expense_pie';
         const pieState = (() => { try { return { m: 'out', r: 'month', ...JSON.parse(safeGet(PIE_KEY) || '{}') }; } catch { return { m: 'out', r: 'month' }; } })();
-        let pieSel = -1, pieData = null;
+        let pieSel = -1, pieData = null, pieMore = false;
+        const PIE_REST_MAX = 12; // รายการย่อยใน “อื่น ๆ” แสดงก่อน 12 รายการ กดดูเพิ่มได้
         const PIE_SLOTS = 6;
         const PIE_GROUPS = {
             exp: ['ค่าใช้จ่าย', 'var(--amber)'], loan: ['ค่าผ่อน', '#9B86F5'], spend: ['ใช้จ่ายจากรายรับ', 'var(--red)'], sav: ['เก็บออม', 'var(--green)'],
@@ -3944,8 +3978,9 @@
                     <i class="sw" style="background:${x.color}"></i><span class="e">${esc(x.emoji)}</span>
                     <span class="k"><b>${esc(x.label)}</b>${sub(x) ? `<small>${esc(sub(x))}</small>` : ''}</span>
                     <span class="v num">${fmt(x.v)}<i>${pct(x.v, total)}</i></span>
-                </button>${x.rest ? x.rest.map(r => `
-                <div class="pl-row sub"><i></i><span class="e">${esc(r.emoji)}</span><span class="k"><b>${esc(r.label)}</b></span><span class="v num">${fmt(r.v)}<i>${pct(r.v, total)}</i></span></div>`).join('') : ''}`).join('');
+                </button>${x.rest ? x.rest.slice(0, pieMore ? x.rest.length : PIE_REST_MAX).map(r => `
+                <div class="pl-row sub"><i></i><span class="e">${esc(r.emoji)}</span><span class="k"><b>${esc(r.label)}</b></span><span class="v num">${fmt(r.v)}<i>${pct(r.v, total)}</i></span></div>`).join('')
+                    + (x.rest.length > PIE_REST_MAX ? `<button type="button" class="pl-more" data-pie-more>${pieMore ? 'ย่อรายการ' : `ดูอีก ${x.rest.length - PIE_REST_MAX} รายการ`}</button>` : '') : ''}`).join('');
 
             // แยกตามประเภท (ค่าใช้จ่าย · ค่าผ่อน · ใช้จ่ายจากรายรับ · ออม)
             const g = Object.entries(d.groups[side]).sort((a, b) => b[1] - a[1]);
@@ -3961,14 +3996,23 @@
                 : `${period}: รายรับรวม <b class="green">${fmt(d.inTotal)}</b> · มาจาก ${rows.length} แหล่ง · ก้อนใหญ่สุด ${esc(top.emoji)} <b>${esc(top.label)}</b> ${pct(top.v, total)}${nm}`;
             pieFocus(pieSel);
         }
+        // การ์ดกราฟยังไม่อยู่บนจอ → รอวาดตอนเลื่อนมาถึง (เปลี่ยนเดือน/แก้ข้อมูลไม่ต้องคำนวณกราฟทุกครั้ง)
+        let pieDirty = true, pieVisible = false;
+        function schedulePie() { if (pieVisible || !('IntersectionObserver' in window)) { pieDirty = false; renderPie(); } else pieDirty = true; }
+        if ('IntersectionObserver' in window) {
+            new IntersectionObserver((es) => {
+                pieVisible = es.some(e => e.isIntersecting);
+                if (pieVisible && pieDirty) { pieDirty = false; renderPie(); }
+            }, { rootMargin: '300px 0px' }).observe($('pieCard'));
+        }
         const pct = (v, t) => { const p = t ? v / t * 100 : 0; return `${p > 0 && p < 1 ? '&lt;1' : Math.round(p)}%`; };
         function pieFocus(i) {
             if (!pieData) return;
             pieSel = i;
             const x = pieData.slices[i];
             $('pieWrap').classList.toggle('has-sel', !!x);
-            $('pieLegend').classList.toggle('has-sel', !!x);
-            document.querySelectorAll('#pieSvg .seg, #pieLegend .pl-row[data-i]').forEach(el => el.classList.toggle('sel', Number(el.dataset.i) === i));
+            document.querySelectorAll('#pieSvg .seg.sel, #pieLegend .pl-row.sel').forEach(el => el.classList.remove('sel'));
+            if (x) document.querySelectorAll(`#pieSvg .seg[data-i="${i}"], #pieLegend .pl-row[data-i="${i}"]`).forEach(el => el.classList.add('sel'));
             if (x) {
                 $('pieCK').textContent = `${x.emoji.length <= 4 ? x.emoji + ' ' : ''}${x.label}`;
                 $('pieCV').innerHTML = `${fmt(x.v)}`;
@@ -3980,9 +4024,13 @@
             }
         }
         const savePie = () => safeSet(PIE_KEY, JSON.stringify(pieState));
-        $('pieRange').addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (!b || b.dataset.r === pieState.r) return; pieState.r = b.dataset.r; pieSel = -1; savePie(); renderPie(); });
-        $('pieMode').addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (!b || b.dataset.m === pieState.m) return; pieState.m = b.dataset.m; pieSel = -1; savePie(); renderPie(); });
-        const pieTap = (e) => { const el = e.target.closest('[data-i]'); if (!el) { pieFocus(-1); return; } const i = Number(el.dataset.i); pieFocus(pieSel === i ? -1 : i); };
+        $('pieRange').addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (!b || b.dataset.r === pieState.r) return; pieState.r = b.dataset.r; pieSel = -1; pieMore = false; savePie(); renderPie(); });
+        $('pieMode').addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (!b || b.dataset.m === pieState.m) return; pieState.m = b.dataset.m; pieSel = -1; pieMore = false; savePie(); renderPie(); });
+        const pieTap = (e) => {
+            if (e.target.closest('[data-pie-more]')) { pieMore = !pieMore; renderPie(); return; }
+            const el = e.target.closest('[data-i]'); if (!el) { pieFocus(-1); return; }
+            const i = Number(el.dataset.i); pieFocus(pieSel === i ? -1 : i);
+        };
         $('pieSvg').addEventListener('click', pieTap);
         $('pieLegend').addEventListener('click', pieTap);
         $('pieSvg').addEventListener('mouseover', (e) => { const el = e.target.closest('[data-i]'); if (el && matchMedia('(hover: hover)').matches) pieFocus(Number(el.dataset.i)); });
@@ -5443,7 +5491,13 @@
             [/โบนัส/i, '🎉'], [/คืน|refund|ส่วนลด|เงินทอน/i, '🔁'], [/ดอกเบี้ย|ปันผล|หุ้น|กองทุน/i, '📈'],
             [/งานพิเศษ|ฟรีแลนซ์|ค่าจ้าง|โอที|ขายของ/i, '💼'], [/เงินเดือน|โอน|ได้รับ/i, '💰']
         ];
-        const ledEmoji = (note, flow) => (LED_CATS.find(([re]) => re.test(note || '')) || [, flow < 0 ? '💸' : '💰'])[1];
+        const emojiCache = new Map();
+        const ledEmoji = (note, flow) => {
+            const k = (flow < 0 ? '-' : '+') + (note || '');
+            let e = emojiCache.get(k);
+            if (e === undefined) { e = (LED_CATS.find(([re]) => re.test(note || '')) || [, flow < 0 ? '💸' : '💰'])[1]; if (emojiCache.size > 2000) emojiCache.clear(); emojiCache.set(k, e); }
+            return e;
+        };
         const NOTE_PRESETS = {
             out: ['ค่าข้าว', 'กาแฟ', 'ค่าเดินทาง', 'ค่าน้ำมัน', 'ของใช้', 'ช้อปปิ้ง', 'บันเทิง', 'ค่ายา'],
             in: ['โบนัส', 'ได้เงินคืน', 'งานพิเศษ', 'ดอกเบี้ย', 'ได้รับโอน']
