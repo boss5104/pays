@@ -1,16 +1,16 @@
 // Service worker: ทำให้แอปเปิดได้แม้ออฟไลน์ และติดตั้งลงหน้าจอได้
 // เปลี่ยนชื่อแคชทุกครั้งที่ออกเวอร์ชันใหม่ (ให้ตรงกับ APP_VERSION ใน index.html และ version.json)
-const CACHE = 'smart-expense-2.11.1';
+const CACHE = 'smart-expense-2.12.0';
 const SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './google-apps-script.gs',
-  './icons/icon.svg',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/maskable-512.png',
-  './icons/apple-touch-icon.png'
+  './icons/icon.svg?v=2.12',
+  './icons/icon-192.png?v=2.12',
+  './icons/icon-512.png?v=2.12',
+  './icons/maskable-512.png?v=2.12',
+  './icons/apple-touch-icon.png?v=2.12'
 ];
 
 self.addEventListener('install', (event) => {
