@@ -1848,7 +1848,61 @@
         .bal-side.collapsed .bal-hint svg { transform: rotate(-90deg); }
         .bal-side.collapsed .bal-tiles, .bal-side.collapsed .bal-cap { display: none; }
         .bal-cap { font-size: 11px; color: var(--h3); text-align: center; }
+        .bal-hint .bh-t b { font-size: 12.5px; font-weight: 600; }
         .ring { width: 88px; height: 88px; }
+
+        /* v2.13: เหลือใช้เดือนนี้ */
+        .sp {
+            --sp-c: #74E2B0;
+            padding: 12px 13px 11px; border-radius: 16px; display: flex; flex-direction: column; gap: 9px; min-width: 0;
+            background: linear-gradient(150deg, color-mix(in srgb, var(--sp-c) 13%, rgba(255, 255, 255, .03)), rgba(255, 255, 255, .03) 70%);
+            border: 1px solid color-mix(in srgb, var(--sp-c) 30%, rgba(255, 255, 255, .06));
+            transition: border-color .3s, background .3s;
+        }
+        .sp.warn { --sp-c: #F7CF7E; }
+        .sp.bad { --sp-c: #FF8F8F; }
+        .sp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+        .sp-main { min-width: 0; }
+        .sp-k { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: 13px; font-weight: 600; color: #F5F0E4; }
+        .sp-m { font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: 999px; color: var(--h2); background: rgba(255, 255, 255, .08); }
+        .sp-m.other { color: #1a1407; background: #F7DF9E; }
+        .sp-v { font-size: clamp(26px, 7vw, 32px); font-weight: 700; letter-spacing: -.5px; line-height: 1.15; margin-top: 2px; color: var(--sp-c); white-space: nowrap; }
+        .sp-v small { font-size: .5em; font-weight: 600; margin-left: 5px; letter-spacing: 0; }
+        .sp-s { font-size: 11.5px; color: var(--h3); line-height: 1.4; }
+        .sp-s b { color: var(--sp-c); font-weight: 600; }
+        .sp-day {
+            flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 84px; padding: 7px 10px; border-radius: 13px;
+            background: rgba(0, 0, 0, .18); border: 1px solid rgba(255, 255, 255, .08); text-align: center; line-height: 1.25;
+        }
+        .sp-day span { font-size: 10.5px; color: var(--h3); white-space: nowrap; }
+        .sp-day b { font-size: 18px; font-weight: 700; color: #F5F0E4; letter-spacing: -.3px; white-space: nowrap; }
+        .sp.bad .sp-day b { color: #FF9C9C; }
+        .sp-bar { display: flex; height: 7px; border-radius: 999px; overflow: hidden; background: rgba(255, 255, 255, .1); gap: 2px; }
+        .sp-bar i { display: block; height: 100%; flex: 0 0 0; transition: flex-basis .7s cubic-bezier(.2, .8, .2, 1); }
+        .sp-bar .s-exp { background: #F7CF7E; } .sp-bar .s-loan { background: #C3B3FF; } .sp-bar .s-left { background: var(--sp-c); }
+        .sp.bad .sp-bar { background: repeating-linear-gradient(-45deg, rgba(255, 143, 143, .22) 0 5px, rgba(255, 143, 143, .08) 5px 10px); }
+        .sp-eq { display: flex; align-items: stretch; gap: 4px; }
+        .sp-eq .eq { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; padding: 5px 7px; border-radius: 10px; background: rgba(255, 255, 255, .05); }
+        .sp-eq .eq small { font-size: 10px; color: var(--h3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .sp-eq .eq b { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #F5F0E4; }
+        .sp-eq .eq.inc b { color: #74E2B0; } .sp-eq .eq.exp b { color: #F7CF7E; } .sp-eq .eq.loan b { color: #C3B3FF; } .sp-eq .eq.sav b { color: #7FE3D0; }
+        .sp-eq .eq.neg b { color: #FF9C9C; }
+        .sp-eq .op { align-self: center; font-size: 13px; font-weight: 700; color: var(--h3); }
+        .sp-notes:empty { display: none; }
+        .sp-notes { display: flex; flex-direction: column; gap: 5px; }
+        .sp-n { display: flex; align-items: flex-start; gap: 6px; font-size: 11.5px; line-height: 1.45; color: var(--h2); text-align: left; }
+        .sp-n > i { font-style: normal; flex-shrink: 0; }
+        .sp-n b { color: #F5F0E4; font-weight: 600; }
+        .sp-n b.g { color: #74E2B0; } .sp-n b.r { color: #FF9C9C; }
+        .sp-n.warn { color: #FFD3A6; }
+        button.sp-n { padding: 0; color: inherit; cursor: pointer; }
+        button.sp-n u { text-underline-offset: 2px; }
+        @media (max-width: 380px) {
+            .sp-day { min-width: 74px; padding: 6px 8px; }
+            .sp-day b { font-size: 16px; }
+            .sp-eq .eq { padding: 4px 5px; }
+            .sp-eq .eq b { font-size: 11.5px; }
+        }
 
         /* รายการรายรับ / ค่าใช้จ่าย */
         .row { grid-template-columns: 22px minmax(0, 1fr) auto auto 30px; }
@@ -2072,10 +2126,28 @@
                         <button type="button" class="wl-btn out" data-entry="out"><i>−</i>บันทึกรายจ่าย</button>
                         <button type="button" class="wl-btn in" data-entry="in"><i>+</i>รับเงินอื่น</button>
                     </div>
+                    <!-- เหลือใช้เดือนนี้ = ยอดคงเหลือตอนนี้ + รายรับที่ยังไม่ได้รับ − ค่าใช้จ่าย/ค่างวดที่ยังไม่ได้จ่าย (เดือนปัจจุบัน) -->
+                    <div class="sp" id="spendCard" aria-live="polite">
+                        <div class="sp-head">
+                            <div class="sp-main">
+                                <div class="sp-k"><span>เหลือใช้เดือนนี้</span><span class="sp-m" id="spMonth">—</span></div>
+                                <div class="sp-v num" id="spLeft">0<small>฿</small></div>
+                                <div class="sp-s" id="spSub">—</div>
+                            </div>
+                            <div class="sp-day" id="spDay" title="ยอดเหลือใช้ ÷ จำนวนวันที่เหลือในเดือน (รวมวันนี้)">
+                                <span>ใช้ได้วันละ</span>
+                                <b class="num" id="spPerDay">0</b>
+                                <span id="spDays">—</span>
+                            </div>
+                        </div>
+                        <div class="sp-bar" id="spBar" aria-hidden="true"><i class="s-exp"></i><i class="s-loan"></i><i class="s-left"></i></div>
+                        <div class="sp-eq" id="spEq"></div>
+                        <div class="sp-notes" id="spNotes"></div>
+                    </div>
                 </div>
                 <div class="bal-side" id="balSide">
                     <button type="button" class="bal-hint" id="balToggle" aria-expanded="true" aria-controls="balTiles">
-                        <span class="bh-t">ถ้ารับ–จ่ายครบเดือนนี้ เหลือ <b class="num" id="walletProj">0</b></span>
+                        <span class="bh-t">ยอดที่นำมาคิด <b>“เหลือใช้เดือนนี้”</b></span>
                         <span class="bh-r"><span class="num" id="balIncCount"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
                     </button>
                     <div class="bal-tiles" id="balTiles">
@@ -2106,7 +2178,7 @@
                     <span class="bt-go" role="link" tabindex="0" data-goto="savings" aria-label="ไปหน้าเงินฝาก"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
                 </button>
                     </div>
-                    <div class="bal-cap" id="balCap">แตะการ์ดเพื่อเลือกยอดที่นำมาคิด “ถ้ารับ–จ่ายครบ”</div>
+                    <div class="bal-cap" id="balCap">ยอดของเดือนปัจจุบัน · แตะการ์ดเพื่อเลือกยอดที่นำมาคิด “เหลือใช้เดือนนี้”</div>
                 </div>
             </div>
             <div class="next-due hide" id="nextDue"></div>
@@ -2857,8 +2929,15 @@
 
         // ================= Version / Changelog =================
         // ⚠️ ออกเวอร์ชันใหม่: เพิ่มเลข APP_VERSION + รายการใน CHANGELOG แล้วแก้ version.json ให้ตรงกัน
-        const APP_VERSION = '2.12.0';
+        const APP_VERSION = '2.13.0';
         const CHANGELOG = [
+            { v: '2.13.0', date: '11 ธ.ค. 2569', items: [
+                { e: '🧮', t: 'ใหม่: “เหลือใช้เดือนนี้”', d: 'ยอดคงเหลือตอนนี้ + รายรับที่ยังไม่ได้รับ − ค่าใช้จ่ายและค่างวดที่ยังไม่ได้จ่าย = เหลือใช้ได้จริงเท่าไหร่ในเดือนนี้ แสดงตัวใหญ่ใต้ปุ่มบันทึก พร้อมสมการให้เห็นว่ามาจากยอดไหน และแถบสีบอกสัดส่วนเงินที่ต้องกันไว้จ่าย' },
+                { e: '📅', t: 'งบต่อวัน', d: 'เฉลี่ยใช้ได้วันละเท่าไหร่จนถึงสิ้นเดือน · วันนี้ใช้ไปเท่าไหร่ และงบวันนี้เหลือ/เกินเท่าไหร่ (นับจากรายจ่ายที่กด “บันทึกรายจ่าย”)' },
+                { e: '⚠️', t: 'เตือนเมื่อเงินไม่พอ', d: 'ถ้ายอดติดลบ จะบอกว่าขาดอีกเท่าไหร่ · เตือนค่างวดเดือนก่อนที่ยังไม่ได้ติ๊กจ่าย' },
+                { e: '🎯', t: 'ยอดที่นำมาคิดตรงกับเดือนปัจจุบันเสมอ', d: 'การ์ดรายรับรอรับ/ค่าใช้จ่ายค้าง/ค่าผ่อนค้าง ใช้ข้อมูลเดือนนี้ (ยอดคงเหลือเป็นยอดตอนนี้) — เลื่อนไปดูเดือนอื่นตัวเลขไม่เพี้ยน · ยังแตะการ์ดเพื่อเลือกยอดที่นำมาคิดได้เหมือนเดิม' },
+                { e: '🗓️', t: 'เปิดแอปค้างไว้ข้ามวัน/ข้ามเดือน', d: 'แอปเลื่อนไปเดือนใหม่และคำนวณงบต่อวันใหม่ให้เอง ไม่ต้องปิดเปิดแอป' }
+            ] },
             { v: '2.12.0', date: '11 ธ.ค. 2569', items: [
                 { e: '👛', t: 'ยอดเงินคงเหลือแบบใหม่ — กรอกเอง แล้วแอปนับต่อให้', d: 'แตะ “ตั้งยอด” กรอกยอดเงินที่มีตอนนี้ · ติ๊ก “ได้รับแล้ว” ที่รายรับ = บวกเข้ายอด · ติ๊ก “จ่ายแล้ว” ที่ค่าใช้จ่าย/ค่างวด = หักออก · เอาติ๊กออก = ยอดกลับคืน' },
                 { e: '➖', t: 'ปุ่ม “บันทึกรายจ่าย”', d: 'จดรายจ่ายนอกจากค่าใช้จ่ายประจำ: จ่ายอะไร ราคาเท่าไหร่ → หักจากยอดคงเหลือทันที และเก็บในตารางรายรับรายจ่าย (มีปุ่มลอย + และ “รับเงินอื่น” ด้วย)' },
@@ -3215,7 +3294,7 @@
         // ================= Month =================
         const picker = $('selectedMonthPicker');
         const now = new Date();
-        const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        let thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`; // เปลี่ยนเองเมื่อขึ้นเดือนใหม่ (ดู checkDayChange)
         picker.value = thisMonth;
         const selectedMonth = () => picker.value || thisMonth;
 
@@ -3224,7 +3303,7 @@
             updateUI();
             if (reduceMotion()) return;
             const fx = [{ opacity: 0, transform: `translateX(${off * 18}px)` }, { opacity: 1, transform: 'none' }];
-            ['monthLabel', 'fixedExpenseList', 'customIncomeList', 'loanMonthLabel', 'savMonthLabel', 'balTiles', 'ledMonthLabel', 'ledTable'].forEach(id => $(id).animate?.(fx, { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' }));
+            ['monthLabel', 'fixedExpenseList', 'customIncomeList', 'loanMonthLabel', 'savMonthLabel', 'ledMonthLabel', 'ledTable'].forEach(id => $(id).animate?.(fx, { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' }));
         }
         document.querySelectorAll('[data-month-step]').forEach(b => b.addEventListener('click', () => changeMonth(Number(b.dataset.monthStep))));
         picker.addEventListener('change', updateUI);
@@ -4119,9 +4198,86 @@
         const savTotalIncl = () => appData.savTx.reduce((s, t) => savExcl.has(t.acc) ? s : s + (t.type === 'in' ? t.amount : -t.amount), 0);
         const NEG_PARTS = new Set(['expense', 'loan']);
 
+        // ---- เหลือใช้เดือนนี้ ----
+        // = ยอดเงินคงเหลือตอนนี้ + รายรับที่ยังไม่ได้รับ − ค่าใช้จ่ายที่ยังไม่จ่าย − ค่างวดที่ยังไม่จ่าย (ของเดือนปัจจุบัน)
+        //   (+ เงินฝากสะสม ถ้าเลือกให้นำมาคิด) · งบต่อวัน = ยอดเหลือใช้ ÷ วันที่เหลือในเดือน (รวมวันนี้)
+        function spendable(w = wallet()) {
+            const month = thisMonth, c = calc(month), lm = loanMonth(month);
+            const all = [
+                { k: 'bal', label: 'คงเหลือ', v: w.balance },
+                { k: 'income', cls: 'inc', label: 'รอรับ', v: c.incomeLeft },
+                { k: 'expense', cls: 'exp', label: 'ค้างจ่าย', v: -c.unpaid },
+                { k: 'loan', cls: 'loan', label: 'ค่างวดค้าง', v: -lm.unpaid },
+                { k: 'sav', cls: 'sav', label: 'เงินฝาก', v: savTotalIncl() }
+            ];
+            const on = all.filter(p => p.k !== 'bal' && incl[p.k]);
+            const left = w.balance + on.reduce((s, p) => s + p.v, 0);
+            const today = todayKey(), [y, m] = month.split('-').map(Number);
+            const daysLeft = Math.max(1, daysIn(y, m) - Number(today.slice(8)) + 1);
+            // รายจ่ายที่จดเองวันนี้ (หักจากยอดคงเหลือไปแล้ว) → งบวันนี้ = งบต่อวัน − ที่ใช้ไปวันนี้
+            const spentToday = appData.ledger.reduce((s, t) => t.type === 'spend' && t.date === today && (!w.open || t.at >= w.start) ? s + t.amount : s, 0);
+            const perDay = Math.max(0, left + spentToday) / daysLeft;
+            // ค่างวดของเดือนก่อน ๆ ที่ยังไม่ได้ติ๊กจ่าย (แจ้งเตือน ไม่นำมาหัก เพราะอาจเป็นงวดเก่าที่ไม่ได้บันทึกไว้)
+            let overN = 0, overAmt = 0;
+            appData.loans.forEach(l => {
+                for (let n = 1; n <= l.months && shiftMonth(l.start, n - 1) < month; n++) if (!isPaid(l, n)) { overN++; overAmt += payAmt(l, n); }
+            });
+            const funds = Math.max(0, w.balance) + on.reduce((s, p) => s + Math.max(0, p.v), 0);
+            return {
+                w, c, lm, month, parts: [all[0], ...on], on, left, daysLeft, spentToday, perDay, todayLeft: perDay - spentToday,
+                overN, overAmt, funds, owe: (incl.expense ? c.unpaid : 0) + (incl.loan ? lm.unpaid : 0)
+            };
+        }
+        function renderSpend(sp, selMonth) {
+            const { w, c, lm, left, daysLeft, perDay, spentToday, todayLeft } = sp;
+            const card = $('spendCard');
+            const ratio = sp.funds > 0 ? left / sp.funds : (left < 0 ? -1 : 0);
+            card.classList.toggle('bad', left < 0);
+            card.classList.toggle('warn', left >= 0 && sp.funds > 0 && ratio < 0.1);
+            const mEl = $('spMonth');
+            mEl.textContent = monthShort(sp.month);
+            mEl.classList.toggle('other', selMonth !== sp.month);
+            mEl.title = selMonth !== sp.month ? 'คิดจากเดือนปัจจุบันเสมอ (ไม่ใช่เดือนที่เลือกดู)' : '';
+            countTo($('spLeft'), left, v => `${fmt(v)}<small>฿</small>`);
+
+            const pendInc = incl.income && c.incomeLeft > 0.004, pendOut = sp.owe > 0.004;
+            $('spSub').innerHTML = left < 0
+                ? `เงินไม่พอจ่าย — ขาดอีก <b class="num">${fmt(-left)} ฿</b>`
+                : !pendInc && !pendOut
+                    ? (w.set || w.flows.length ? 'รับ–จ่ายครบแล้ว ✓ ใช้ได้เท่ายอดคงเหลือ' : 'เพิ่มรายรับ/ค่าใช้จ่าย แล้วตั้งยอดเงินคงเหลือ')
+                    : `หลังรับเงิน${pendOut ? 'และจ่ายค่าต่าง ๆ ' : ''}ครบตามรายการ`;
+
+            // งบต่อวัน
+            countTo($('spPerDay'), Math.floor(perDay), v => fmt(v));
+            $('spDays').textContent = daysLeft === 1 ? 'วันสุดท้ายของเดือน' : `อีก ${daysLeft} วัน`;
+
+            // แถบ: เงินที่มี+จะได้รับ แบ่งเป็น ค่าใช้จ่ายค้าง · ค่างวดค้าง · เหลือใช้
+            const ex = incl.expense ? c.unpaid : 0, ln = incl.loan ? lm.unpaid : 0;
+            const base = Math.max(sp.funds, ex + ln, 1);
+            const segs = $('spBar').children;
+            [ex, ln, Math.max(0, left)].forEach((v, i) => { segs[i].style.flexBasis = (Math.max(0, v) / base * 100).toFixed(2) + '%'; });
+            $('spBar').title = `เงินที่มี + จะได้รับ ${fmt(sp.funds)} · ค่าใช้จ่ายค้าง ${fmt(ex)} · ค่างวดค้าง ${fmt(ln)} · เหลือใช้ ${fmt(left)}`;
+
+            // สมการ: คงเหลือ + รอรับ − ค้างจ่าย − ค่างวดค้าง
+            $('spEq').innerHTML = sp.parts.map((p, i) => {
+                const op = i === 0 ? '' : `<span class="op">${p.v < 0 ? '−' : '+'}</span>`;
+                const val = i === 0 ? fmt(p.v) : fmt(Math.abs(p.v));
+                return `${op}<div class="eq ${p.cls || ''} ${i === 0 && p.v < 0 ? 'neg' : ''}"><small>${p.label}</small><b class="num">${val}</b></div>`;
+            }).join('');
+
+            const notes = [];
+            if (left > 0 || spentToday > 0) {
+                notes.push(todayLeft >= 0
+                    ? `<div class="sp-n"><i>📅</i><span>วันนี้ใช้ไป <b class="num">${fmt(spentToday)}</b> · งบวันนี้เหลือ <b class="g num">${fmt(Math.floor(todayLeft))} ฿</b></span></div>`
+                    : `<div class="sp-n warn"><i>📅</i><span>วันนี้ใช้ไป <b class="num">${fmt(spentToday)}</b> · เกินงบวันนี้ <b class="r num">${fmt(Math.ceil(-todayLeft))} ฿</b></span></div>`);
+            }
+            if (sp.overN) notes.push(`<button type="button" class="sp-n warn" data-goto="loans"><i>⚠️</i><span>ค่างวดเดือนก่อนยังไม่ได้ติ๊กจ่าย ${sp.overN} งวด · <b class="num">${fmt(sp.overAmt)} ฿</b> (ยังไม่หักในยอดนี้) <u>ดู</u></span></button>`);
+            $('spNotes').innerHTML = notes.join('');
+        }
+
         function renderSummary() {
             const month = selectedMonth();
-            const c = calc(month), lm = loanMonth(month), sv = savMonth(month);
+            const c = calc(month), lm = loanMonth(month);
             const savBal = savTotalIncl(), accN = appData.savAccounts.length, accIn = savIncluded().length;
 
             $('monthLabel').textContent = monthTitle(month);
@@ -4143,13 +4299,11 @@
             countTo($('ringPct'), Math.round(pct * 100), v => `${v}%`);
             $('ringSub').textContent = w.balance < 0 ? 'ใช้เกิน' : 'ยังเหลือ';
 
-            // ถ้ารับ–จ่ายครบเดือนนี้: ยอดคงเหลือ + ยอดที่เลือกนำมาคิด (รายรับรอรับ − ค่าใช้จ่ายค้าง − ค่าผ่อนค้าง + เงินฝาก)
-            const parts = [['income', c.incomeLeft], ['expense', -c.unpaid], ['loan', -lm.unpaid], ['sav', savBal]];
-            const on = parts.filter(([k]) => incl[k]);
-            const proj = w.balance + on.reduce((s, [, v]) => s + v, 0);
-            countTo($('walletProj'), proj, v => `${fmt(v)} ฿`);
-            $('walletProj').classList.toggle('neg', proj < 0);
-            $('balIncCount').textContent = `คิด ${on.length}/4`;
+            // เหลือใช้เดือนนี้ + การ์ดยอดที่นำมาคิด: ใช้ข้อมูลของเดือนปัจจุบันเสมอ (ยอดคงเหลือเป็นยอด "ตอนนี้" จึงต้องคิดกับเดือนนี้)
+            const sp = spendable(w);
+            renderSpend(sp, month);
+            const { c: cc, lm: clm } = sp, csv = savMonth(thisMonth);
+            $('balIncCount').textContent = `คิด ${sp.on.length}/4`;
             document.querySelectorAll('#balTiles [data-part]').forEach(t => {
                 const v = !!incl[t.dataset.part];
                 t.setAttribute('aria-pressed', String(v));
@@ -4157,22 +4311,22 @@
             });
             const bar = (id, r) => { $(id).style.width = (Math.max(0, Math.min(1, r || 0)) * 100).toFixed(1) + '%'; };
 
-            countTo($('kIncomeLeft'), c.incomeLeft, v => `+${fmt(v)}`);
-            $('kIncomeLeftSub').textContent = c.incomes.length ? `รับแล้ว ${c.usedCount}/${c.incomes.length} · ${fmt(c.incomeUsed)} จาก ${fmt(c.incomeTotal)}` : 'ยังไม่มีรายรับ';
-            bar('kIncomeLeftBar', c.incomeTotal ? c.incomeUsed / c.incomeTotal : 0);
+            countTo($('kIncomeLeft'), cc.incomeLeft, v => `+${fmt(v)}`);
+            $('kIncomeLeftSub').textContent = cc.incomes.length ? `รับแล้ว ${cc.usedCount}/${cc.incomes.length} · ${fmt(cc.incomeUsed)} จาก ${fmt(cc.incomeTotal)}` : 'ยังไม่มีรายรับ';
+            bar('kIncomeLeftBar', cc.incomeTotal ? cc.incomeUsed / cc.incomeTotal : 0);
 
-            countTo($('kUnpaid'), c.unpaid, v => `−${fmt(v)}`);
-            $('kUnpaidSub').textContent = c.items.length ? `จ่ายแล้ว ${c.paidCount}/${c.items.length} · ทั้งหมด ${fmt(c.expTotal)}` : 'ยังไม่มีค่าใช้จ่าย';
-            bar('kUnpaidBar', c.expTotal ? c.expPaid / c.expTotal : 0);
+            countTo($('kUnpaid'), cc.unpaid, v => `−${fmt(v)}`);
+            $('kUnpaidSub').textContent = cc.items.length ? `จ่ายแล้ว ${cc.paidCount}/${cc.items.length} · ทั้งหมด ${fmt(cc.expTotal)}` : 'ยังไม่มีค่าใช้จ่ายเดือนนี้';
+            bar('kUnpaidBar', cc.expTotal ? cc.expPaid / cc.expTotal : 0);
 
-            countTo($('kLoanDue'), lm.unpaid, v => `−${fmt(v)}`);
-            $('kLoanDueSub').textContent = lm.due.length ? `จ่ายแล้ว ${lm.paidCount}/${lm.due.length} งวด · ทั้งหมด ${fmt(lm.total)}` : (appData.loans.length ? 'ไม่มีค่างวดเดือนนี้' : 'ยังไม่มีรายการผ่อน');
-            bar('kLoanDueBar', lm.total ? lm.paidAmt / lm.total : 0);
+            countTo($('kLoanDue'), clm.unpaid, v => `−${fmt(v)}`);
+            $('kLoanDueSub').textContent = clm.due.length ? `จ่ายแล้ว ${clm.paidCount}/${clm.due.length} งวด · ทั้งหมด ${fmt(clm.total)}` : (appData.loans.length ? 'ไม่มีค่างวดเดือนนี้' : 'ยังไม่มีรายการผ่อน');
+            bar('kLoanDueBar', clm.total ? clm.paidAmt / clm.total : 0);
 
             countTo($('kSavBal'), savBal, v => fmt(v));
             const goal = savIncluded().reduce((s, a) => s + a.goal, 0);
             $('kSavBalSub').textContent = accN
-                ? `เดือนนี้ ${signed(sv.net)}${accIn < accN ? ` · รวม ${accIn}/${accN} บัญชี` : ` · ${accN} บัญชี`}${goal ? ` · เป้า ${Math.round(Math.max(0, savBal) / goal * 100)}%` : ''}`
+                ? `เดือนนี้ ${signed(csv.net)}${accIn < accN ? ` · รวม ${accIn}/${accN} บัญชี` : ` · ${accN} บัญชี`}${goal ? ` · เป้า ${Math.round(Math.max(0, savBal) / goal * 100)}%` : ''}`
                 : 'ยังไม่มีบัญชีเงินฝาก';
             bar('kSavBalBar', goal ? savBal / goal : (savBal > 0 ? 1 : 0));
 
@@ -4197,7 +4351,7 @@
             const t = e.target.closest('[data-part]'); if (!t) return;
             incl[t.dataset.part] = !incl[t.dataset.part];
             saveIncl(); renderSummary();
-            toast(`${incl[t.dataset.part] ? 'นำ' : 'ไม่นำ'}${t.querySelector('.bt-k').textContent}มาคิดยอด “ถ้ารับ–จ่ายครบ” แล้ว`);
+            toast(`${incl[t.dataset.part] ? 'นำ' : 'ไม่นำ'}${t.querySelector('.bt-k').textContent}มาคิด “เหลือใช้เดือนนี้” แล้ว`);
         });
         $('balTiles').addEventListener('keydown', (e) => {
             const g = e.target.closest('[data-goto]');
@@ -6490,6 +6644,22 @@
         });
         $('walletEdit').addEventListener('click', openWallet);
         $('walletSetup').addEventListener('click', openWallet);
+
+        // เปิดแอปค้างไว้ข้ามวัน/ข้ามเดือน: อัปเดต "เดือนนี้" และงบต่อวันให้ตรงกับวันที่จริง
+        let lastDayKey = todayKey();
+        function checkDayChange() {
+            const k = todayKey();
+            if (k === lastDayKey) return;
+            lastDayKey = k;
+            const m = k.slice(0, 7);
+            if (m !== thisMonth) {
+                if (selectedMonth() === thisMonth) picker.value = m; // กำลังดูเดือนปัจจุบันอยู่ → เลื่อนไปเดือนใหม่ให้ด้วย
+                thisMonth = m;
+            }
+            if (isEditing()) { renderDeferred = true; renderSummary(); } else updateUI();
+        }
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkDayChange(); });
+        setInterval(checkDayChange, 60 * 1000);
 
         // ซ่อน / แสดงการ์ดเลือกยอดที่นำมาคิด (จำไว้ในเครื่องนี้)
         const TILES_KEY = 'smart_expense_tiles_hidden';
