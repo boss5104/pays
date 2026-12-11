@@ -2,16 +2,16 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
     <title>Smart Expense Tracker - รายจ่ายประจำ</title>
     <meta name="description" content="บันทึกรายได้และค่าใช้จ่ายประจำรายเดือน ใช้งานง่าย ทำงานได้แม้ออฟไลน์">
 
     <!-- PWA / Add to Home Screen -->
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="theme-color" content="#0F1218" id="metaTheme">
-    <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
-    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=2.12">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=2.12">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2.12">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" id="metaStatus">
@@ -26,6 +26,8 @@
                 t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
             }
             document.documentElement.setAttribute('data-theme', t);
+            // จอสัมผัส: ช่องกรอกขนาด 16px (Safari ไม่ซูมหน้าจอเวลาแตะช่องกรอก)
+            if ((window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0) document.documentElement.classList.add('touch');
             var c = { light: '#F4F5F7', dark: '#0F1218', comfort: '#F1E7D0' }[t];
             document.getElementById('metaTheme').setAttribute('content', c);
             document.getElementById('metaStatus').setAttribute('content', t === 'dark' ? 'black-translucent' : 'default');
@@ -1792,6 +1794,159 @@
             .add { grid-template-columns: 1fr 96px 42px; }
         }
 
+        /* =====================================================================
+           v2.12 — ยอดเงินคงเหลือแบบกรอกเอง · บันทึกรายจ่ายด่วน · ตรวจสอบ/กู้คืนข้อมูล · จัดหน้าใหม่
+           ===================================================================== */
+        /* ยอดเงินคงเหลือ (hero) */
+        .bal-body { align-items: stretch; }
+        .wl { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+        .net-k { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+        .wl-edit {
+            display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+            color: #F7DF9E; background: rgba(232, 196, 106, .12); border: 1px solid rgba(232, 196, 106, .28); transition: background .2s, transform .2s;
+        }
+        .wl-edit:hover { background: rgba(232, 196, 106, .22); }
+        .wl-edit:active { transform: scale(.94); }
+        .wl-edit svg { width: 12px; height: 12px; }
+        .net-v { font-size: clamp(34px, 9vw, 44px); line-height: 1.12; margin: 2px 0 4px; }
+        .net-f { font-size: 12px; line-height: 1.5; }
+        .net-f b { color: #F5F0E4; font-weight: 600; }
+        .net-f b.g { color: #74E2B0; } .net-f b.r { color: #FF9C9C; } .net-f small { font-size: 10.5px; }
+        .wl-setup {
+            display: flex; align-items: center; gap: 12px; text-align: left; padding: 11px 12px; border-radius: 16px; color: inherit;
+            background: linear-gradient(135deg, rgba(247, 223, 158, .16), rgba(232, 196, 106, .06)); border: 1px dashed rgba(247, 223, 158, .5);
+            animation: wlPulse 2.6s ease-in-out infinite;
+        }
+        @keyframes wlPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(247, 223, 158, 0); } 50% { box-shadow: 0 0 0 5px rgba(247, 223, 158, .08); } }
+        .wl-setup-e { font-size: 24px; line-height: 1; }
+        .wl-setup b { display: block; font-size: 13.5px; color: #F7DF9E; }
+        .wl-setup small { display: block; font-size: 11.5px; color: var(--h3); line-height: 1.4; }
+        .wl-setup > span:nth-child(2) { flex: 1; min-width: 0; }
+        .wl-setup i { font-style: normal; font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 999px; background: linear-gradient(135deg, #F6DE9A, #C9963E); color: #241A05; white-space: nowrap; }
+        .wl-acts { display: grid; grid-template-columns: 1.25fr 1fr; gap: 8px; }
+        .wl-btn {
+            display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; border-radius: 14px; font-size: 14px; font-weight: 650; color: #fff;
+            transition: transform .2s cubic-bezier(.3, 1.5, .5, 1), filter .2s;
+        }
+        .wl-btn i { width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; font-style: normal; font-size: 18px; font-weight: 700; line-height: 1; background: rgba(255, 255, 255, .2); }
+        .wl-btn.out { background: linear-gradient(135deg, #F0707A, #C9353E); box-shadow: 0 10px 22px -12px rgba(226, 91, 98, .9); }
+        .wl-btn.in { background: rgba(116, 226, 176, .14); color: #9CF0C8; border: 1px solid rgba(116, 226, 176, .32); }
+        .wl-btn.in i { background: rgba(116, 226, 176, .2); }
+        .wl-btn:hover { filter: brightness(1.08); }
+        .wl-btn:active { transform: scale(.96); }
+        .bal-side { display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+        .bal-hint {
+            width: 100%; align-items: center; margin: 0; padding: 9px 12px; border-radius: 14px; font-size: 12.5px; color: var(--h2); text-align: left;
+            background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .09); transition: background .2s;
+        }
+        .bal-hint:hover { background: rgba(255, 255, 255, .1); }
+        .bal-hint .bh-t { min-width: 0; }
+        .bal-hint .bh-t b { color: #F7DF9E; font-weight: 700; font-size: 14px; white-space: nowrap; }
+        .bal-hint .bh-t b.neg { color: #FF9C9C; }
+        .bal-hint .bh-r { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; font-size: 11px; color: var(--h3); }
+        .bal-hint svg { width: 16px; height: 16px; transition: transform .3s ease; }
+        .bal-side.collapsed .bal-hint svg { transform: rotate(-90deg); }
+        .bal-side.collapsed .bal-tiles, .bal-side.collapsed .bal-cap { display: none; }
+        .bal-cap { font-size: 11px; color: var(--h3); text-align: center; }
+        .ring { width: 88px; height: 88px; }
+
+        /* รายการรายรับ / ค่าใช้จ่าย */
+        .row { grid-template-columns: 22px minmax(0, 1fr) auto auto 30px; }
+        .row-st {
+            font-size: 10.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+            color: var(--amber); background: var(--amber-soft);
+        }
+        #customIncomeList .row-st { color: var(--text-3); background: var(--surface-2); }
+        .row-st.on, #customIncomeList .row-st.on { color: var(--green); background: var(--green-soft); }
+        .row.done .inline.amt { text-decoration: none; }
+        .alloc .a-spend { background: var(--red); }
+
+        /* ตารางรายรับรายจ่าย */
+        .led-range { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+        .led-range-t { font-size: 12px; color: var(--text-3); }
+        .led-range-t b { color: var(--text-2); font-weight: 600; }
+        .l-month {
+            display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 16px 0 2px; padding: 8px 10px; border-radius: 12px;
+            background: var(--surface-2); position: sticky; top: 64px; z-index: 2;
+        }
+        .l-month b { font-size: 14px; font-weight: 700; }
+        .l-month span { font-size: 12px; white-space: nowrap; }
+        .l-month i { font-style: normal; font-weight: 600; }
+        .l-month .g { color: var(--green); } .l-month .r { color: var(--red); }
+        .l-dot.open { background: var(--accent); } .l-dot.loan { background: #9B86F5; } .l-dot.spend { background: var(--red); }
+        .lrow.open .l-ico { background: var(--accent-soft); }
+        .lrow.open .l-amt { color: var(--accent); }
+        .lrow.open::before { background: var(--accent); }
+        .lrow.absorbed { opacity: .55; }
+        .lrow.absorbed .l-amt { text-decoration: line-through; }
+
+        /* ปุ่มบันทึกด่วน */
+        .fab {
+            position: fixed; right: max(16px, calc((100vw - 1180px) / 2)); bottom: calc(96px + var(--safe-bottom)); z-index: 40;
+            display: none; align-items: center; gap: 8px; height: 54px; padding: 0 20px 0 16px; border-radius: 999px;
+            background: linear-gradient(135deg, #F0707A, #C9353E); color: #fff; font-weight: 700; font-size: 15px;
+            box-shadow: 0 16px 30px -12px rgba(201, 53, 62, .75), inset 0 1px 0 rgba(255, 255, 255, .25);
+            transition: transform .3s cubic-bezier(.3, 1.4, .5, 1), opacity .25s;
+        }
+        .fab svg { width: 22px; height: 22px; }
+        .fab:hover { transform: translateY(-2px); }
+        .fab:active { transform: scale(.94); }
+        body[data-page="overview"] .fab, body[data-page="ledger"] .fab { display: inline-flex; }
+        body[data-page="overview"].acts-in-view .fab { opacity: 0; pointer-events: none; transform: scale(.6); }
+        body.bar-away .fab { transform: translateY(calc(68px + var(--safe-bottom) * .4)); }
+        @media (min-width: 900px) { .fab { bottom: 28px; } body.bar-away .fab { transform: none; } }
+
+        /* แผ่นบันทึกรายจ่าย / ตั้งยอด */
+        .ent-sheet .type-switch { margin: 2px 0 14px; }
+        .ent-sheet .sec-label:first-child { margin-top: 0; }
+        .adj-ico.wal { background: linear-gradient(135deg, #F6DE9A, #C9963E); box-shadow: 0 8px 18px -8px rgba(201, 150, 62, .8); font-size: 21px; }
+        .adj-ico.inc { background: var(--check-grad); }
+        .adj-form.in .amt-big input, .adj-form.in .amt-big .cur { color: var(--green); }
+        #entAfter.neg { color: var(--red); }
+        .wm-now { font-size: 12.5px; color: var(--text-2); text-align: center; margin: 10px 0 4px; line-height: 1.5; }
+        .wm-now b { color: var(--text); }
+        .wm-how { list-style: none; padding: 12px 14px; margin: 12px 0 14px; border-radius: 14px; background: var(--surface-2); display: grid; gap: 7px; font-size: 12.5px; color: var(--text-2); }
+        .wm-how li > b:first-child { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 6px; margin-right: 6px; background: var(--surface); color: var(--text); font-size: 12px; }
+
+        /* ตรวจสอบ / กู้คืนข้อมูล */
+        .dm-box, .dm-src { padding: 12px 14px; border-radius: 16px; background: var(--surface-2); margin-bottom: 10px; }
+        .dm-src.has { background: var(--amber-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--amber) 35%, transparent); }
+        .dm-h { display: flex; gap: 10px; align-items: flex-start; }
+        .dm-e { font-size: 22px; line-height: 1.1; }
+        .dm-h b { display: block; font-size: 14px; }
+        .dm-h small { display: block; font-size: 11.5px; color: var(--text-3); line-height: 1.45; }
+        .dm-months { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; margin-top: 10px; }
+        .dm-m { text-align: left; padding: 7px 10px; border-radius: 11px; background: var(--surface); border: 1px solid var(--line); transition: border-color .2s; }
+        .dm-m:hover { border-color: var(--accent); }
+        .dm-m b { display: block; font-size: 12.5px; }
+        .dm-m span { display: block; font-size: 10.5px; color: var(--text-3); }
+        .dm-tip { font-size: 11.5px; color: var(--text-3); margin: 8px 0 0; line-height: 1.5; }
+        .dm-miss { font-size: 12.5px; margin: 8px 0; color: var(--text-2); line-height: 1.5; }
+        .dm-ok { font-size: 12px; color: var(--green); margin-top: 6px; }
+        .dm-help { margin-top: 14px; padding: 12px 14px; border-radius: 14px; border: 1px dashed var(--line-2); font-size: 12.5px; color: var(--text-2); }
+        .dm-help ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 6px; line-height: 1.5; }
+
+        @media (max-width: 760px) {
+            .bal-body { grid-template-columns: 1fr; gap: 12px; }
+        }
+        @media (max-width: 420px) {
+            .row { grid-template-columns: 22px minmax(0, 1fr) auto auto 26px; gap: 8px; }
+            .row-st { padding: 2px 6px; font-size: 10px; }
+            .wl-btn { height: 44px; font-size: 13.5px; }
+        }
+        @media (max-width: 640px) {
+            .fab { width: 56px; height: 56px; padding: 0; justify-content: center; }
+            .fab span { display: none; }
+            .fab svg { width: 26px; height: 26px; }
+        }
+        @media (max-width: 350px) { .row-st { display: none; } .row { grid-template-columns: 22px minmax(0, 1fr) auto 26px; } }
+
+        /* มือถือ: ช่องกรอกทุกช่องขนาด ≥16px → Safari ไม่ซูมหน้าจอเวลาแตะช่องกรอก (ต้องอยู่ท้ายสุดเพื่อไม่ถูกทับ) */
+        @media (pointer: coarse) {
+            .field, .inline, .inline.amt, .date-in, .field.tdate, .led-search input, .s-act input, textarea.code { font-size: 16px; }
+        }
+        .touch .field, .touch .inline, .touch .inline.amt, .touch .date-in, .touch .field.tdate, .touch .led-search input, .touch .s-act input, .touch textarea.code { font-size: 16px; }
+
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation: none !important; transition: none !important; }
         }
@@ -1803,7 +1958,7 @@
     <header class="topbar">
         <div class="wrap topbar-inner">
             <div class="brand">
-                <img src="icons/icon-192.png" alt="">
+                <img src="icons/icon-192.png?v=2.12" alt="">
                 <div class="brand-text">
                     <div class="brand-title">Smart <em>Expense</em></div>
                     <button type="button" class="sync" id="syncStatus" title="ตั้งค่าการซิงก์กับ Google Sheets"><i class="dot" id="syncDot"></i><span id="syncText">บันทึกในเครื่องนี้</span></button>
@@ -1836,6 +1991,10 @@
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 7v7m-3-3 3 3 3-3"/></svg>
                         <span>เพิ่มไอคอนไปยังหน้าจอ</span>
                     </button>
+                    <button type="button" class="menu-item" id="dataCheckBtn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>
+                        <span>ตรวจสอบ / กู้คืนข้อมูล</span>
+                    </button>
                     <button type="button" class="menu-item" id="backupBtn">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
                         <span>สำรองข้อมูล (ดาวน์โหลดไฟล์)</span>
@@ -1849,7 +2008,7 @@
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
                         <span>มีอะไรใหม่</span>
                     </button>
-                    <div class="kbd-hint">คีย์ลัด: <kbd>1</kbd>–<kbd>4</kbd> สลับหน้า · <kbd>←</kbd> <kbd>→</kbd> เปลี่ยนเดือน · <kbd>N</kbd> เพิ่มค่าใช้จ่าย · <kbd>I</kbd> เพิ่มรายรับ · <kbd>R</kbd> รีเฟรช · <kbd>T</kbd> ธีม</div>
+                    <div class="kbd-hint">คีย์ลัด: <kbd>1</kbd>–<kbd>4</kbd> สลับหน้า · <kbd>←</kbd> <kbd>→</kbd> เปลี่ยนเดือน · <kbd>E</kbd> บันทึกรายจ่าย · <kbd>N</kbd> เพิ่มค่าใช้จ่าย · <kbd>I</kbd> เพิ่มรายรับ · <kbd>R</kbd> รีเฟรช · <kbd>T</kbd> ธีม</div>
                     <hr>
                     <button type="button" class="menu-item danger" id="resetBtn">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
@@ -1888,26 +2047,40 @@
                 </button>
             </div>
             <div class="bal-body">
-                <div class="net-wrap">
-                    <div class="net-main">
-                        <div class="eyebrow" id="netEyebrow">Available balance</div>
-                        <div class="net-k" id="netLabel">คงเหลือใช้ได้</div>
-                        <div class="net-v num" id="netAmount">0<small>฿</small></div>
-                        <div class="net-f" id="netFormula">—</div>
+                <div class="wl">
+                    <div class="net-wrap">
+                        <div class="net-main">
+                            <div class="eyebrow" id="netEyebrow">Available balance</div>
+                            <div class="net-k"><span id="netLabel">คงเหลือใช้ได้</span><button type="button" class="wl-edit" id="walletEdit" title="กรอกยอดเงินที่มีตอนนี้" aria-label="ตั้งยอดเงินคงเหลือ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span>ตั้งยอด</span></button></div>
+                            <div class="net-v num" id="netAmount">0<small>฿</small></div>
+                            <div class="net-f" id="netFormula">—</div>
+                        </div>
+                        <div class="ring" id="ring" title="ยอดคงเหลือเทียบกับเงินทั้งหมดที่มี (ยอดตั้งต้น + เงินเข้า)">
+                            <svg viewBox="0 0 100 100" aria-hidden="true">
+                                <circle class="trk" cx="50" cy="50" r="42" fill="none" stroke-width="8"/>
+                                <circle class="val" id="ringVal" cx="50" cy="50" r="42" fill="none" stroke-width="8" stroke-dasharray="263.9" stroke-dashoffset="263.9"/>
+                            </svg>
+                            <div class="ring-c"><b class="num" id="ringPct">0%</b><span id="ringSub">ยังเหลือ</span></div>
+                        </div>
                     </div>
-                    <div class="ring" id="ring" title="สัดส่วนยอดคงเหลือเทียบกับยอดตั้งต้น">
-                        <svg viewBox="0 0 100 100" aria-hidden="true">
-                            <circle class="trk" cx="50" cy="50" r="42" fill="none" stroke-width="8"/>
-                            <circle class="val" id="ringVal" cx="50" cy="50" r="42" fill="none" stroke-width="8" stroke-dasharray="263.9" stroke-dashoffset="263.9"/>
-                        </svg>
-                        <div class="ring-c"><b class="num" id="ringPct">0%</b><span id="ringSub">ของรายรับ</span></div>
+                    <button type="button" class="wl-setup hide" id="walletSetup">
+                        <span class="wl-setup-e">👛</span>
+                        <span><b>กรอกยอดเงินที่มีตอนนี้</b><small>แอปจะนับต่อให้เอง: ติ๊กรับเงิน = บวก · ติ๊กจ่าย/บันทึกรายจ่าย = หัก</small></span>
+                        <i>ตั้งยอด</i>
+                    </button>
+                    <div class="wl-acts">
+                        <button type="button" class="wl-btn out" data-entry="out"><i>−</i>บันทึกรายจ่าย</button>
+                        <button type="button" class="wl-btn in" data-entry="in"><i>+</i>รับเงินอื่น</button>
                     </div>
                 </div>
-                <div class="bal-side">
-                    <div class="bal-hint"><span>แตะการ์ดเพื่อเลือกยอดที่นำมารวม</span><span class="num" id="balIncCount"></span></div>
+                <div class="bal-side" id="balSide">
+                    <button type="button" class="bal-hint" id="balToggle" aria-expanded="true" aria-controls="balTiles">
+                        <span class="bh-t">ถ้ารับ–จ่ายครบเดือนนี้ เหลือ <b class="num" id="walletProj">0</b></span>
+                        <span class="bh-r"><span class="num" id="balIncCount"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+                    </button>
                     <div class="bal-tiles" id="balTiles">
                 <button type="button" class="bt t-inc" data-part="income" aria-pressed="true">
-                    <span class="bt-top"><i class="bt-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></i><span class="bt-k">รายรับคงเหลือ</span><span class="bt-pill"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></i><em>รวม</em></span></span>
+                    <span class="bt-top"><i class="bt-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></i><span class="bt-k">รายรับรอรับ</span><span class="bt-pill"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></i><em>รวม</em></span></span>
                     <b class="bt-v num" id="kIncomeLeft">0</b>
                     <span class="bt-s num" id="kIncomeLeftSub">—</span>
                     <span class="bt-bar"><i id="kIncomeLeftBar"></i></span>
@@ -1919,7 +2092,7 @@
                     <span class="bt-bar"><i id="kUnpaidBar"></i></span>
                 </button>
                 <button type="button" class="bt t-loan" data-part="loan" aria-pressed="true">
-                    <span class="bt-top"><i class="bt-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg></i><span class="bt-k">ค่าผ่อนเดือนนี้</span><span class="bt-pill"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></i><em>รวม</em></span></span>
+                    <span class="bt-top"><i class="bt-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg></i><span class="bt-k">ค่าผ่อนค้าง</span><span class="bt-pill"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></i><em>รวม</em></span></span>
                     <b class="bt-v num" id="kLoanDue">0</b>
                     <span class="bt-s num" id="kLoanDueSub">—</span>
                     <span class="bt-bar"><i id="kLoanDueBar"></i></span>
@@ -1933,6 +2106,7 @@
                     <span class="bt-go" role="link" tabindex="0" data-goto="savings" aria-label="ไปหน้าเงินฝาก"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
                 </button>
                     </div>
+                    <div class="bal-cap" id="balCap">แตะการ์ดเพื่อเลือกยอดที่นำมาคิด “ถ้ารับ–จ่ายครบ”</div>
                 </div>
             </div>
             <div class="next-due hide" id="nextDue"></div>
@@ -1949,7 +2123,7 @@
                     <h2><span class="ico green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></span>รายรับ <span class="count" id="incomeCount">0</span></h2>
                     <b class="head-total num green" id="incomeHeadTotal">0 ฿</b>
                 </div>
-                <div class="card-sub"><span>ใช้ทุกเดือน · ติ๊ก ✓ = ใช้ไปแล้วในเดือนนี้</span></div>
+                <div class="card-sub"><span id="incomeMonthText">ใช้ทุกเดือน · ติ๊ก ✓ = ได้รับเงินแล้ว (บวกเข้ายอดคงเหลือ)</span></div>
                 <form class="add" id="incomeForm" autocomplete="off">
                     <input type="text" id="incomeName" class="field" placeholder="รายรับ เช่น เงินเดือน" maxlength="80" aria-label="ชื่อรายรับ">
                     <input type="text" id="incomeAmount" class="field amt" placeholder="บาท" inputmode="none" data-np="dec" aria-label="จำนวนเงิน">
@@ -1986,7 +2160,7 @@
                 <h2><span class="ico violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span>สรุปรวมทั้งเดือน</h2>
                 <span class="count" id="mtMonth">—</span>
             </div>
-            <div class="card-sub"><span>รายรับ − ค่าใช้จ่าย − ค่าผ่อน (จ่ายจริง) − เงินฝาก</span></div>
+            <div class="card-sub"><span>รายรับ − ค่าใช้จ่าย − รายจ่ายอื่น ๆ − ค่าผ่อน (จ่ายจริง) − เงินฝาก</span></div>
             <div class="health" id="mtHealth"></div>
             <div class="alloc" id="mtBar"></div>
             <div id="mtRows"></div>
@@ -2086,11 +2260,15 @@
         <!-- ---- ตารางรายรับรายจ่าย ---- -->
         <section class="card led-card">
             <div class="card-head">
-                <h2><span class="ico accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 9v12"/></svg></span>ตารางรายรับรายจ่าย <span class="count" id="ledCount">0</span></h2>
+                <h2><span class="ico accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 9v12"/></svg></span>รายการรับ–จ่าย <span class="count" id="ledCount">0</span></h2>
                 <div class="led-actions">
                     <button type="button" class="icon-btn sm" id="ledCsv" title="ดาวน์โหลดเป็นไฟล์ CSV (เปิดใน Excel / Google Sheets)" aria-label="ดาวน์โหลด CSV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg></button>
                     <button type="button" class="btn-add" id="ledAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>บันทึก</button>
                 </div>
+            </div>
+            <div class="led-range">
+                <div class="seg-sm" id="ledRange"><button type="button" data-r="month">เดือนนี้</button><button type="button" data-r="all">ทั้งหมด</button></div>
+                <span class="led-range-t">แสดง: <b id="ledRangeTxt">—</b></span>
             </div>
             <div class="led-tools">
                 <div class="seg-sm three" id="ledFilter">
@@ -2286,7 +2464,7 @@
                 <button type="button" class="x" data-close aria-label="ปิด"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
             </div>
             <div class="install-hero">
-                <img src="icons/icon-192.png" alt="">
+                <img src="icons/icon-192.png?v=2.12" alt="">
                 <div><div class="t">Smart Expense</div><div class="s">รายรับ–รายจ่ายประจำ · ใช้งานออฟไลน์ได้</div></div>
             </div>
             <ol class="steps" id="iosSteps">
@@ -2318,7 +2496,7 @@
                     <div style="min-width:0"><div class="t" id="gsStatusTitle">เชื่อมต่อแล้ว</div><div class="s" id="gsStatusText">—</div></div>
                 </div>
                 <div class="notice hide" id="gsUpgrade">
-                    <b>มีโค้ด Apps Script เวอร์ชันใหม่</b> — อัปเดตเพื่อให้ข้อมูล <b>ผ่อนชำระ</b> (ค่างวดงวดแรก/ลงจ่ายแยกรายงวด: ค่างวด·ค่าอะไรเพิ่ม·จ่ายจริง) และ <b>เงินฝาก</b> (ประเภท/ฝากต่อเดือน) ซิงก์ข้ามเครื่อง (ตอนนี้ส่วนที่ยังไม่รองรับเก็บไว้เฉพาะในเครื่องนี้)<br>
+                    <b>มีโค้ด Apps Script เวอร์ชันใหม่ (v9)</b> — ชีตจะ<b>สำรองแผ่นงานให้อัตโนมัติ</b>ก่อนข้อมูลถูกเขียนทับ และตาราง <b>รายรับรายจ่าย</b> มีคอลัมน์ประเภท (ตั้งยอด · รับเงิน · จ่าย · รายจ่ายอื่น ๆ) อ่านง่ายขึ้น — แอปใช้งานกับโค้ดเดิมได้ แต่แนะนำให้อัปเดต<br>
                     วิธีอัปเดต: เปิดชีต → <b>ส่วนขยาย → Apps Script</b> → ลบโค้ดเดิม วางโค้ดใหม่ → บันทึก → <b>ทำให้ใช้งานได้ → จัดการการทำให้ใช้งานได้</b> → กดไอคอนดินสอ → เวอร์ชัน: <b>เวอร์ชันใหม่</b> → ทำให้ใช้งานได้ (URL เดิมใช้ได้ต่อ)
                     <textarea class="code" id="gsCode2" readonly spellcheck="false">กำลังโหลดโค้ด…</textarea>
                     <button type="button" class="btn btn-ghost btn-sm" id="gsCopyCode2" style="margin-top:6px">คัดลอกโค้ดใหม่</button>
@@ -2520,6 +2698,77 @@
         </div>
     </div>
 
+    <!-- ============ บันทึกรายจ่าย / รายรับอื่น ๆ (เข้าตารางรายรับรายจ่าย + หัก/บวกยอดคงเหลือ) ============ -->
+    <div class="overlay" id="entryModal" aria-hidden="true">
+        <div class="sheet adj-sheet ent-sheet" role="dialog" aria-modal="true" aria-labelledby="entTitle">
+            <div class="sheet-head">
+                <div class="pm-head"><span class="adj-ico exp" id="entIco">−</span><div><h3 id="entTitle">บันทึกรายจ่าย</h3><p id="entSub">หักออกจากยอดคงเหลือ</p></div></div>
+                <button type="button" class="x" data-close aria-label="ปิด"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+            </div>
+            <div class="type-switch" id="entDir" role="tablist" aria-label="รายจ่ายหรือรายรับ">
+                <button type="button" data-type="out" class="on" role="tab"><i class="pm-i">−</i><span><b>รายจ่าย</b><small>จ่ายค่าอะไรไป</small></span></button>
+                <button type="button" data-type="in" role="tab"><i class="pm-i">+</i><span><b>รายรับ</b><small>ได้เงินจากอะไร</small></span></button>
+            </div>
+            <form class="adj-form out" id="entForm" autocomplete="off">
+                <div class="sec-label" id="entNoteLbl">จ่ายอะไร <i>· แตะเพื่อเลือก หรือพิมพ์เอง</i></div>
+                <div class="note-wrap"><span class="note-emoji" id="entEmoji">💸</span><input type="text" id="entNote" class="field" placeholder="เช่น ค่าข้าว, ค่าเดินทาง" maxlength="80" aria-label="จ่ายอะไร"></div>
+                <div class="note-chips" id="entNotes"></div>
+                <div class="sec-label" id="entAmtLbl">ราคาเท่าไหร่</div>
+                <label class="amt-big"><span class="cur" id="entSign">−</span><input type="text" id="entAmount" inputmode="none" data-np="dec" placeholder="0" aria-label="ราคา"><span class="cur sm">฿</span></label>
+                <div class="quick-amts" id="entQuick">
+                    <button type="button" data-add="20">+20</button><button type="button" data-add="50">+50</button><button type="button" data-add="100">+100</button>
+                    <button type="button" data-add="500">+500</button><button type="button" data-add="1000">+1,000</button><button type="button" data-add="0" class="clr">ล้าง</button>
+                </div>
+                <div class="adj-flow num" id="entFlow">
+                    <div><small>คงเหลือตอนนี้</small><b id="entNow">0</b></div>
+                    <i class="adj-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i>
+                    <div class="after"><small>หลังบันทึก</small><b id="entAfter">0</b></div>
+                </div>
+                <div class="adj-meta">
+                    <span class="tdate-wrap"><input type="hidden" id="entDate"><button type="button" class="chip-btn tdate" data-short aria-label="วันที่"></button></span>
+                    <span class="adj-month">บันทึกลงตารางรายรับรายจ่าย</span>
+                </div>
+                <button type="submit" class="btn btn-primary adj-submit" id="entSubmit">บันทึก</button>
+                <button type="button" class="btn btn-danger hide" id="entDelete">ลบรายการนี้</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============ ตั้งยอดเงินคงเหลือ (กรอกเอง) ============ -->
+    <div class="overlay" id="walletModal" aria-hidden="true">
+        <div class="sheet adj-sheet" role="dialog" aria-modal="true" aria-labelledby="wmTitle">
+            <div class="sheet-head">
+                <div class="pm-head"><span class="adj-ico wal">👛</span><div><h3 id="wmTitle">ตั้งยอดเงินคงเหลือ</h3><p>กรอกยอดเงินที่มีอยู่จริงตอนนี้</p></div></div>
+                <button type="button" class="x" data-close aria-label="ปิด"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+            </div>
+            <form class="adj-form" id="wmForm" autocomplete="off">
+                <label class="amt-big"><span class="cur">฿</span><input type="text" id="wmAmount" inputmode="none" data-np="dec" placeholder="0" aria-label="ยอดเงินที่มีตอนนี้"><span class="cur sm">บาท</span></label>
+                <div class="wm-now num" id="wmNow"></div>
+                <ul class="wm-how">
+                    <li><b>+</b> ติ๊ก <b>“ได้รับแล้ว”</b> ที่รายรับ / กด <b>รับเงินอื่น</b> → บวกเข้ายอด</li>
+                    <li><b>−</b> ติ๊ก <b>“จ่ายแล้ว”</b> ที่ค่าใช้จ่าย/ค่างวด / กด <b>บันทึกรายจ่าย</b> → หักออกจากยอด</li>
+                    <li>นับเฉพาะรายการหลังจากตั้งยอดนี้ · ทุกรายการอยู่ในหน้า <b>รายรับจ่าย</b></li>
+                </ul>
+                <button type="submit" class="btn btn-primary adj-submit" id="wmSubmit">ตั้งยอดเงินคงเหลือ</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============ ตรวจสอบ / กู้คืนข้อมูล ============ -->
+    <div class="overlay" id="dataModal" aria-hidden="true">
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dmTitle">
+            <div class="sheet-head">
+                <div><h3 id="dmTitle">ตรวจสอบ / กู้คืนข้อมูล</h3><p>ดูว่ามีข้อมูลอะไรอยู่ที่ไหน แล้วรวมรายการที่หายกลับมา</p></div>
+                <button type="button" class="x" data-close aria-label="ปิด"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+            </div>
+            <div id="dmBody"></div>
+            <input type="file" id="dmFile" accept="application/json,.json" class="hide">
+        </div>
+    </div>
+
+    <!-- ปุ่มบันทึกด่วน -->
+    <button type="button" class="fab" id="fab" aria-label="บันทึกรายจ่าย" title="บันทึกรายจ่าย (E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>บันทึก</span></button>
+
     <!-- ============ ป้อปอัพแป้นตัวเลข ============ -->
     <div class="np-ov" id="npOv" aria-hidden="true">
         <div class="np" role="dialog" aria-modal="true" aria-labelledby="npTitle">
@@ -2588,7 +2837,7 @@
 
     <div class="ptr" id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
     <div class="update-bar" id="updateBar" role="status"><span id="updateText">มีเวอร์ชันใหม่</span><button type="button" id="updateNowBtn">อัปเดตเลย</button><button type="button" class="ub-x" id="updateCloseBtn" aria-label="ปิด"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
-    <div class="updating" id="updatingScreen"><div class="box"><img src="icons/icon-192.png" alt=""><div id="updatingText">กำลังอัปเดตเป็นเวอร์ชันใหม่…</div></div></div>
+    <div class="updating" id="updatingScreen"><div class="box"><img src="icons/icon-192.png?v=2.12" alt=""><div id="updatingText">กำลังอัปเดตเป็นเวอร์ชันใหม่…</div></div></div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script type="module">
@@ -2601,15 +2850,24 @@
         const YEARVIEW_KEY = 'smart_expense_yearview';
         const PAGE_KEY = 'smart_expense_page';
         const LOANFILTER_KEY = 'smart_expense_loanfilter';
-        const SCRIPT_VERSION = 8;                    // โค้ด Apps Script เวอร์ชันล่าสุด (… + ตารางรายรับรายจ่าย + v8 ซิงก์เฉพาะหมวดที่เปลี่ยน)
+        const SCRIPT_VERSION = 9;                    // โค้ด Apps Script เวอร์ชันล่าสุด (… + v8 ซิงก์เฉพาะหมวดที่เปลี่ยน + v9 ประเภทรายการรับ-จ่าย/สำรองแผ่นงาน)
         const LASTGOOD_KEY = 'smart_expense_lastgood'; // สำเนาข้อมูลล่าสุดที่ไม่ว่าง (กู้คืนได้ถ้าข้อมูลในเครื่องหาย)
         const INC_KEY = 'smart_expense_include';     // การ์ดยอดคงเหลือ: เลือกยอดที่นำมารวม
         const SAVEXCL_KEY = 'smart_expense_sav_excl'; // บัญชีเงินฝากที่ไม่นำมารวมยอด
 
         // ================= Version / Changelog =================
         // ⚠️ ออกเวอร์ชันใหม่: เพิ่มเลข APP_VERSION + รายการใน CHANGELOG แล้วแก้ version.json ให้ตรงกัน
-        const APP_VERSION = '2.11.1';
+        const APP_VERSION = '2.12.0';
         const CHANGELOG = [
+            { v: '2.12.0', date: '11 ธ.ค. 2569', items: [
+                { e: '👛', t: 'ยอดเงินคงเหลือแบบใหม่ — กรอกเอง แล้วแอปนับต่อให้', d: 'แตะ “ตั้งยอด” กรอกยอดเงินที่มีตอนนี้ · ติ๊ก “ได้รับแล้ว” ที่รายรับ = บวกเข้ายอด · ติ๊ก “จ่ายแล้ว” ที่ค่าใช้จ่าย/ค่างวด = หักออก · เอาติ๊กออก = ยอดกลับคืน' },
+                { e: '➖', t: 'ปุ่ม “บันทึกรายจ่าย”', d: 'จดรายจ่ายนอกจากค่าใช้จ่ายประจำ: จ่ายอะไร ราคาเท่าไหร่ → หักจากยอดคงเหลือทันที และเก็บในตารางรายรับรายจ่าย (มีปุ่มลอย + และ “รับเงินอื่น” ด้วย)' },
+                { e: '🧾', t: 'ตารางรายรับรายจ่ายดูได้ทุกเดือน', d: 'กด “ทั้งหมด” เพื่อดูรายการย้อนหลังทุกเดือนในที่เดียว แยกตามเดือนและวัน พร้อมยอดคงเหลือหลังแต่ละรายการ · ข้อมูลเดิมยังอยู่ครบ' },
+                { e: '🛟', t: 'ตรวจสอบ / กู้คืนข้อมูล', d: 'เมนู ⋮ → ดูว่ามีข้อมูลเดือนไหนบ้าง เทียบกับสำเนาในเครื่อง (เก็บอัตโนมัติวันละครั้ง) · Google Sheets · ไฟล์สำรอง แล้วรวมรายการที่หายกลับมาได้ในแตะเดียว' },
+                { e: '🔒', t: 'ซิงก์ไม่เขียนทับข้อมูลจากเครื่องอื่นแล้ว', d: 'ก่อนบันทึกขึ้นชีต แอปจะรวมกับข้อมูลล่าสุดในชีตก่อนเสมอ · โค้ด Apps Script v9 สำรองแผ่นงานให้อัตโนมัติถ้าข้อมูลลดลงมาก' },
+                { e: '🔍', t: 'แตะช่องกรอกแล้วหน้าจอไม่ซูมอีก', d: 'แก้บน iPhone: ช่องกรอกตัวเลข/ข้อความไม่ขยายหน้าจอเวลาแตะ' },
+                { e: '✨', t: 'หน้าตาใหม่ + ไอคอนแอปใหม่', d: 'การ์ดยอดเงินจัดใหม่ ใช้ง่าย · การ์ดเลือกยอดที่นำมาคิดซ่อนได้ · รายการบอกสถานะ รอรับ/รับแล้ว · ค้างจ่าย/จ่ายแล้ว (ไอคอนใหม่: ถ้าเพิ่มไว้ที่หน้าจอแล้ว ให้ลบแล้วเพิ่มใหม่)' }
+            ] },
             { v: '2.11.1', date: '30 พ.ย. 2569', items: [
                 { e: '🛟', t: 'กู้คืนข้อมูลอัตโนมัติ', d: 'ถ้าข้อมูลในเครื่องว่าง แอปจะดึงข้อมูลทั้งหมดจาก Google Sheets กลับมาเอง และจะไม่ส่งข้อมูลว่างไปทับชีตอีก (ยกเว้นกด “ล้างข้อมูล” เอง)' },
                 { e: '⬇️', t: 'ปุ่มดึงข้อมูลจากชีต', d: 'เมนู ⋮ → การเชื่อมต่อ Google Sheets → “ดึงข้อมูลทั้งหมดจากชีตมาแทนที่ในเครื่องนี้”' },
@@ -2699,7 +2957,7 @@
 
         // ================= Data =================
         // fixedExpenses: { id, month: 'YYYY-MM', name, amount, paid }
-        // customIncomes: { id, name, amount, used: ['YYYY-MM', ...] }  ← เดือนที่ติ๊กว่า "ใช้ไปแล้ว"
+        // customIncomes: { id, name, amount, used: ['YYYY-MM', ...] }  ← เดือนที่ติ๊กว่า "ได้รับแล้ว" (เดิม: ใช้ไปแล้ว)
         // loans:        { id, name, icon, months, amount (ค่างวดตามสัญญา งวดที่ 2 เป็นต้นไป), first (ค่างวดงวดแรก | null = เท่า amount),
         //                 start: 'YYYY-MM', dueDay: 1-31, note,
         //                 extras: [{ name: ค่าอะไร, amount }]  ← ค่าใช้จ่ายเพิ่มต่องวด → จ่ายจริงต่องวด = amount + Σextras
@@ -2712,6 +2970,20 @@
         // ledger:       { id, kind: 'inc' | 'exp', ref: id รายรับ/ค่าใช้จ่าย, name (ชื่อรายการตอนบันทึก), month: 'YYYY-MM', date: 'YYYY-MM-DD',
         //                 amount: ยอดที่ปรับ (+ เพิ่ม / − ลด จากยอดของรายการ), note: ค่าอะไร }
         //                 → ยอดของรายการในเดือนนั้น = ยอดตั้งต้น + Σamount · เงินเข้า/ออก = รายรับ: amount · ค่าใช้จ่าย: −amount
+        //                 type: 'adj'   = ปรับยอดของรายการ (แบบเดิม — ไม่ใช่การรับ/จ่ายเงินจริง)
+        //                       'open'  = ตั้งยอดเงินคงเหลือ (กรอกเอง) · amount = ยอดที่มีตอนนั้น
+        //                       'recv'  = ติ๊ก "ได้รับแล้ว" ที่รายรับ · 'pay' = ติ๊ก "จ่ายแล้ว" ที่ค่าใช้จ่าย · 'loan' = จ่ายค่างวด (ref = idผ่อน#งวด)
+        //                       'spend' = รายจ่ายอื่น ๆ ที่กรอกเอง · 'earn' = รายรับอื่น ๆ ที่กรอกเอง
+        //                 at: เวลาที่บันทึก (ms) — ยอดเงินคงเหลือ = ยอดที่ตั้งล่าสุด + เงินเข้า − เงินออก ที่บันทึกหลังจากนั้น
+        //                 id ของรายการประเภทใหม่ = "<ตัวย่อประเภท>~<เวลา>~<สุ่ม>" (อ่านประเภท/เวลาจาก id ได้ แม้ชีตไม่มีคอลัมน์นี้)
+        const LED_TYPE_KIND = { adj: '', open: 'inc', recv: 'inc', earn: 'inc', pay: 'exp', spend: 'exp', loan: 'exp' };
+        const LED_PREFIX = { open: 'o', recv: 'r', earn: 'e', pay: 'p', spend: 's', loan: 'l' };
+        const LED_PREFIX_TYPE = Object.fromEntries(Object.entries(LED_PREFIX).map(([k, v]) => [v, k]));
+        const LED_ID_RE = /^([a-z])~([0-9a-z]+)~/;
+        const ledTypeOf = (id) => { const m = LED_ID_RE.exec(id); return (m && LED_PREFIX_TYPE[m[1]]) || 'adj'; };
+        const ledAtOf = (id) => { const m = LED_ID_RE.exec(id); return m ? parseInt(m[2], 36) || 0 : 0; };
+        const ledId = (type, at = Date.now()) => `${LED_PREFIX[type]}~${Math.round(at).toString(36)}~${Math.random().toString(36).slice(2, 7)}`;
+        const WALLET_TYPES = new Set(['recv', 'earn', 'pay', 'spend', 'loan']); // รายการที่เป็นเงินเข้า/ออกจริง
         let appData = normalize({});
 
         function safeGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
@@ -2768,12 +3040,16 @@
                     amount: Math.abs(toNum(t.amount)), date: toDateKey(t.date) || today, note: String(t.note ?? '')
                 })),
                 ledger: (data?.ledger || []).map(t => {
-                    const date = toDateKey(t.date) || today;
+                    const date = toDateKey(t.date) || today, id = String(t.id);
+                    // ประเภทและเวลาบันทึกอ่านจาก id ได้เสมอ (ชีตโค้ดเวอร์ชันเก่าที่ไม่มีคอลัมน์ประเภทก็ไม่ทำให้ข้อมูลเพี้ยน)
+                    const type = LED_TYPE_KIND[t.type] ? t.type : ledTypeOf(id);
                     return {
-                        id: String(t.id), kind: t.kind === 'exp' ? 'exp' : 'inc', ref: String(t.ref ?? ''), name: String(t.name ?? '').trim(),
+                        id, type, at: toNum(t.at) || ledAtOf(id),
+                        kind: type === 'adj' ? (t.kind === 'exp' ? 'exp' : 'inc') : LED_TYPE_KIND[type],
+                        ref: String(t.ref ?? ''), name: String(t.name ?? '').trim(),
                         month: toMonthKey(t.month) || date.slice(0, 7), date, amount: toNum(t.amount), note: String(t.note ?? '').trim()
                     };
-                }).filter(t => t.amount && (t.ref || t.name)),
+                }).filter(t => (t.amount || t.type === 'open') && (t.ref || t.name || t.type !== 'adj')),
                 updatedAt: toNum(data?.updatedAt)
             };
         }
@@ -2790,7 +3066,27 @@
         function saveLocal() {
             const json = JSON.stringify(appData);
             safeSet(STORAGE_KEY, json);
-            if (hasData(appData)) safeSet(LASTGOOD_KEY, json);
+            if (hasData(appData)) { safeSet(LASTGOOD_KEY, json); snapshot(json); }
+        }
+        // สำเนาย้อนหลังรายวันในเครื่อง (เก็บ 7 วันล่าสุด) — ใช้กู้รายการที่หายจากเมนู ⋮ → ตรวจสอบ / กู้คืนข้อมูล
+        const SNAP_KEY = 'smart_expense_snaps', SNAP_PREFIX = 'smart_expense_snap_';
+        const snapList = () => { try { const v = JSON.parse(safeGet(SNAP_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+        function snapshot(json, tag = '') {
+            const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            const key = day + (tag ? '_' + tag : '');
+            let list = snapList();
+            const has = list.find(x => x.key === key);
+            if (has && !tag) {
+                // วันละหนึ่งสำเนา: อัปเดตเฉพาะเมื่อข้อมูลไม่ลดลงมาก (ข้อมูลหาย → คงสำเนาที่ครบกว่าไว้)
+                const n = itemCount(appData);
+                if (n < has.n * 0.8) return;
+                has.n = n; has.at = Date.now();
+            } else if (!has) list.push({ key, at: Date.now(), n: itemCount(appData) });
+            if (json.length > 1500000) return;
+            safeSet(SNAP_PREFIX + key, json);
+            list.sort((a, b) => b.at - a.at);
+            list.slice(8).forEach(x => safeDel(SNAP_PREFIX + x.key));
+            safeSet(SNAP_KEY, JSON.stringify(list.slice(0, 8)));
         }
         // ข้อมูลในเครื่องว่าง แต่เคยมีข้อมูล → ใช้สำเนาล่าสุดกลับมา
         (function recoverLastGood() {
@@ -2809,6 +3105,7 @@
 
         // บันทึกทุกครั้งที่แก้ไข: ลงเครื่องทันที แล้วส่งขึ้น Google Sheets (ถ้าเชื่อมต่อไว้)
         function saveData() {
+            try { reconcileTicks(); } catch (e) { console.error('reconcile', e); }
             appData.updatedAt = Date.now();
             saveLocal();
             markStale();
@@ -3084,6 +3381,11 @@
             }
             // v1–v6: ยังไม่มีแผ่นงาน "รายรับรายจ่าย" (ปรับยอด +/− ของรายรับ/ค่าใช้จ่าย) → ใช้ข้อมูลในเครื่องนี้
             if (v < 7) cloud.ledger = appData.ledger;
+            // v7–v8: อ่านรายการยอด 0 ไม่ได้ → คง "ตั้งยอดเงินคงเหลือ 0 ฿" ของเครื่องนี้ไว้
+            else if (v < 9) {
+                const ids = new Set(cloud.ledger.map(t => t.id));
+                appData.ledger.forEach(t => { if (t.type === 'open' && !t.amount && !ids.has(t.id)) cloud.ledger.push({ ...t }); });
+            }
             return cloud;
         }
 
@@ -3105,6 +3407,39 @@
             if (!gs || !stamps) return;
             gs.stamps = { ...(gs.stamps || {}) };
             secs.forEach(s => { gs.stamps[s] = toNum(stamps[s]); });
+        }
+
+        // ---- รวมข้อมูลแบบ 3 ทางก่อนส่งขึ้นชีต: กันข้อมูลจากเครื่องอื่นถูกเขียนทับ (เช่น เปิดแอปเครื่องที่ข้อมูลเก่าแล้วแก้ไขทันที) ----
+        //   gs.base[หมวด] = { "ชนิด:id": ลายนิ้วมือ } ของข้อมูลที่ซิงก์ตรงกันล่าสุด
+        //   ทั้งสองฝั่งมี → ใช้ฝั่งที่แก้ (แก้ทั้งคู่ = ใช้ของเครื่องนี้) · มีฝั่งเดียว → เพิ่มใหม่ = เก็บไว้ · เคยมีแล้วหาย = ถูกลบ (ยกเว้นอีกฝั่งแก้ไว้)
+        //   ไม่มีข้อมูลเดิมให้เทียบ → รวมทุกอย่างจากทั้งสองฝั่ง (ไม่ลบอะไรเลย)
+        const canon = (v) => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']'
+            : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v ?? null);
+        const recHash = (r) => hashStr(canon(r));
+        const secRecords = (d, sec) => SECTIONS[sec].flatMap(k => (d[k] || []).map(r => [`${k}:${r.id}`, r, k]));
+        function rememberBase(secs = SEC_NAMES, d = appData) {
+            if (!gs) return;
+            gs.base = { ...(gs.base || {}) };
+            secs.forEach(sec => { gs.base[sec] = Object.fromEntries(secRecords(d, sec).map(([key, r]) => [key, recHash(r)])); });
+        }
+        // หมวดที่ตรงกับชีตอยู่แล้วแต่ยังไม่มีข้อมูลเดิมให้เทียบ → จำไว้เลย
+        function fillBase() {
+            if (!gs || !gs.hashes || safeGet(PENDING_KEY) === '1') return;
+            const h = secHashes(cloudPayload());
+            const secs = SEC_NAMES.filter(sec => !gs.base?.[sec] && h[sec] === gs.hashes[sec]);
+            if (secs.length) rememberBase(secs);
+        }
+        function mergeSec(sec, local, cloud) {
+            const base = gs?.base?.[sec] || null;
+            const L = new Map(secRecords(local, sec).map(x => [x[0], x])), C = new Map(secRecords(cloud, sec).map(x => [x[0], x]));
+            const res = Object.fromEntries(SECTIONS[sec].map(k => [k, []]));
+            const changed = (x, b) => !base || b === undefined || recHash(x[1]) !== b;
+            [...new Set([...L.keys(), ...C.keys()])].forEach(key => {
+                const l = L.get(key), c = C.get(key), b = base ? base[key] : undefined;
+                const pick = l && c ? (base && b !== undefined && recHash(l[1]) === b ? c : l) : l ? (changed(l, b) ? l : null) : (changed(c, b) ? c : null);
+                if (pick) res[pick[2]].push(pick[1]);
+            });
+            return res;
         }
 
         let pushTimer = null, pushing = false, pushAgain = false, pulling = false, lastPull = 0;
@@ -3132,11 +3467,32 @@
             }
             pushing = true;
             try {
+                // ชีตถูกแก้จากเครื่องอื่นตั้งแต่ซิงก์ครั้งล่าสุด → โหลดหมวดนั้นมารวมกับของเครื่องนี้ก่อน แล้วค่อยส่ง (ไม่เขียนทับ)
+                let merged = [];
+                if (canPartial() && gs.stamps) {
+                    setSync('syncing');
+                    const p = await gsCall('ping');
+                    const remote = SEC_NAMES.filter(sec => gs.stamps[sec] === undefined || toNum(p.stamps?.[sec]) !== toNum(gs.stamps[sec]));
+                    if (remote.length) {
+                        const json = await gsCall('load', { only: remote.join(',') });
+                        const cloud = normalize(json.data);
+                        const before = secHashes(appData);
+                        remote.forEach(sec => {
+                            if (!SECTIONS[sec].every(k => Array.isArray(json.data?.[k]))) return;
+                            Object.assign(appData, mergeSec(sec, appData, cloud));
+                            merged.push(sec);
+                        });
+                        rememberStamps(json.stamps, merged);
+                        saveLocal();
+                        const after = secHashes(appData);
+                        if (merged.some(sec => before[sec] !== after[sec])) { markStale(null); applyRemoteChange(); }
+                    }
+                }
                 const payload = cloudPayload(), hashes = secHashes(payload);
                 // ส่งเฉพาะหมวดที่ต่างจากที่ซิงก์ล่าสุด (โค้ดชีตเวอร์ชันเก่า = ส่งทั้งหมด)
                 let secs = SEC_NAMES, data = payload;
                 if (canPartial() && gs.hashes) {
-                    secs = SEC_NAMES.filter(s => hashes[s] !== gs.hashes[s]);
+                    secs = SEC_NAMES.filter(s => hashes[s] !== gs.hashes[s] || merged.includes(s));
                     data = { updatedAt: payload.updatedAt };
                     secs.forEach(s => SECTIONS[s].forEach(k => { data[k] = payload[k]; }));
                 }
@@ -3148,6 +3504,8 @@
                 rememberSheet(json);
                 rememberStamps(json.stamps, secs);
                 gs.hashes = { ...(gs.hashes || {}), ...Object.fromEntries(secs.map(s => [s, hashes[s]])) };
+                rememberBase(secs);
+                fillBase();
                 saveGs();
                 setSync('ok');
             } catch (e) {
@@ -3177,7 +3535,7 @@
                     if (canPartial()) only = changedSecs(p.stamps);
                     else if (toNum(p.updatedAt) === (appData.updatedAt || 0)) only = [];
                     if (only && !only.length) {
-                        gs.lastSync = Date.now(); saveGs();
+                        gs.lastSync = Date.now(); fillBase(); saveGs();
                         if (!silent) toast('ข้อมูลเป็นปัจจุบันแล้ว ✓');
                         setSync('ok');
                         return;
@@ -3198,6 +3556,8 @@
                     saveLocal();
                     rememberStamps(json.stamps, secs);
                     gs.hashes = secHashes(cloudPayload());
+                    rememberBase(secs.filter(sec => SECTIONS[sec].every(k => Array.isArray(json.data?.[k]))));
+                    fillBase();
                     saveGs();
                     if (changed) {
                         markStale(null);
@@ -3213,11 +3573,12 @@
                 const cloud = keepLocalUsed(normalize(json.data), json);
                 if (!replace && safeGet(PENDING_KEY) === '1') { pulling = false; return pushCloud(); } // แก้ไขระหว่างรอ
                 if (replace && hasData(cloud)) {
+                    if (hasData(appData)) snapshot(JSON.stringify(appData), 'ก่อนดึงจากชีต');
                     appData = { ...cloud, updatedAt: Math.max(cloud.updatedAt || 0, appData.updatedAt || 0) || Date.now() };
                     saveLocal();
                     safeDel(PENDING_KEY);
                     rememberStamps(json.stamps);
-                    if (canPartial()) gs.hashes = secHashes(cloudPayload());
+                    if (canPartial()) { gs.hashes = secHashes(cloudPayload()); rememberBase(); }
                     saveGs();
                     markStale(null);
                     applyRemoteChange();
@@ -3292,7 +3653,7 @@
                     saveLocal();
                     safeDel(PENDING_KEY);
                     rememberStamps(json.stamps);
-                    if (canPartial()) gs.hashes = secHashes(cloudPayload());
+                    if (canPartial()) { gs.hashes = secHashes(cloudPayload()); rememberBase(); }
                     saveGs();
                     setSync('ok');
                     updateUI();
@@ -3461,6 +3822,9 @@
                 if (field === 'paid') {
                     item.paid = e.target.checked;
                     e.target.closest('.row').classList.toggle('done', item.paid);
+                    // จ่ายแล้ว = หักออกจากยอดเงินคงเหลือ (บันทึกลงตารางรายรับรายจ่าย)
+                    if (item.paid) addTick('pay', { ref: item.id, name: item.name, month: item.month, amount: effAmt(item, 'exp') });
+                    else removeTick('pay', item.id);
                     if (item.paid) {
                         burstAt(e.target, 14);
                         const month = appData.fixedExpenses.filter(f => f.month === selectedMonth());
@@ -3469,6 +3833,9 @@
                 } else if (field === 'used') {
                     const m = selectedMonth();
                     item.used = e.target.checked ? toMonths([...item.used, m]) : item.used.filter(x => x !== m);
+                    // ได้รับแล้ว = เพิ่มเข้ายอดเงินคงเหลือ (บันทึกลงตารางรายรับรายจ่าย)
+                    if (e.target.checked) addTick('recv', { ref: item.id, name: item.name, month: m, amount: effAmt(item, 'inc', m) });
+                    else removeTick('recv', item.id, m);
                     e.target.closest('.row').classList.toggle('done', e.target.checked);
                     if (e.target.checked) burstAt(e.target, 10);
                 } else if (field === 'name') {
@@ -3482,6 +3849,11 @@
                     if (document.activeElement !== e.target) e.target.value = fmt(shownAmt(item));
                     refreshAdjLine(e.target.closest('.row'), item);
                 } else return;
+                if (field === 'paid' || field === 'used') {
+                    const st = e.target.closest('.row')?.querySelector('.row-st'), on = e.target.checked, inc = field === 'used';
+                    if (st) { st.classList.toggle('on', on); st.textContent = on ? (inc ? 'รับแล้ว' : 'จ่ายแล้ว') : (inc ? 'รอรับ' : 'ค้างจ่าย'); }
+                    toast(on ? `${inc ? 'รับเงิน' : 'จ่าย'} ${item.name} ${inc ? '+' : '−'}${fmt(effAmt(item, inc ? 'inc' : 'exp', selectedMonth()))} ฿ · ${inc ? 'บวกเข้า' : 'หักจาก'}ยอดคงเหลือแล้ว` : `${item.name} · เปลี่ยนเป็น${inc ? 'ยังไม่ได้รับ' : 'ยังไม่ได้จ่าย'}แล้ว`);
+                }
                 saveData(); renderSummary();
             });
             const kindOf = collection === 'customIncomes' ? 'inc' : 'exp';
@@ -3569,13 +3941,79 @@
         });
 
         // ================= Calculation =================
-        // คงเหลือใช้ได้ = รายรับที่ยังไม่ติ๊ก "ใช้แล้ว" − ค่าใช้จ่ายที่ยังไม่ติ๊ก "จ่ายแล้ว"
-        // ---- ปรับยอด +/− (ตารางรายรับรายจ่าย): ยอดของรายการในเดือนนั้น = ยอดตั้งต้น + Σ ยอดที่ปรับ ----
-        const ledMonth = (ref, month) => appData.ledger.filter(t => t.ref === ref && t.month === month);
+        // คงเหลือใช้ได้ (ยอดเงินตอนนี้) = ยอดที่ตั้งไว้ล่าสุด (กรอกเอง) + รายรับที่ติ๊ก "ได้รับแล้ว" − ค่าใช้จ่าย/ค่างวดที่ติ๊ก "จ่ายแล้ว" − รายจ่ายอื่น ๆ
+        //   (นับเฉพาะที่บันทึกหลังตั้งยอด — ทุกครั้งที่ติ๊กจะบันทึกลงตารางรายรับรายจ่าย)
+        // ---- ปรับยอด +/− (แบบเดิม): ยอดของรายการในเดือนนั้น = ยอดตั้งต้น + Σ ยอดที่ปรับ ----
+        const ledMonth = (ref, month) => appData.ledger.filter(t => t.type === 'adj' && t.ref === ref && t.month === month);
         const adjOf = (ref, month) => ledMonth(ref, month).reduce((s, t) => s + t.amount, 0);
         const effAmt = (x, kind, month) => x.amount + adjOf(x.id, kind === 'exp' ? x.month : month);
-        const ledItem = (t) => (t.kind === 'exp' ? appData.fixedExpenses : appData.customIncomes).find(x => x.id === t.ref) || null;
-        const ledFlow = (t) => t.kind === 'exp' ? -t.amount : t.amount; // + เงินเข้า / − เงินออก
+        const ledItem = (t) => (t.type === 'adj' || t.type === 'recv' || t.type === 'pay')
+            ? (t.kind === 'exp' ? appData.fixedExpenses : appData.customIncomes).find(x => x.id === t.ref) || null : null;
+        const ledFlow = (t) => t.type === 'open' ? 0 : t.kind === 'exp' ? -t.amount : t.amount; // + เงินเข้า / − เงินออก
+        const loanRef = (l, n) => `${l.id}#${n}`;
+        const splitLoanRef = (ref) => { const i = ref.lastIndexOf('#'); return [ref.slice(0, i), Number(ref.slice(i + 1))]; };
+
+        // ---- ยอดเงินคงเหลือ (กระเป๋าเงิน) ----
+        function wallet() {
+            let open = null;
+            appData.ledger.forEach(t => { if (t.type === 'open' && (!open || t.at > open.at || (t.at === open.at && t.id > open.id))) open = t; });
+            const start = open ? open.at : 0, flows = [];
+            let inn = 0, out = 0;
+            appData.ledger.forEach(t => {
+                if (!WALLET_TYPES.has(t.type) || (open && t.at < start)) return;
+                const f = ledFlow(t);
+                if (f > 0) inn += f; else out -= f;
+                flows.push(t);
+            });
+            const opening = open ? open.amount : 0;
+            return { open, set: !!open, opening, start, inn, out, balance: opening + inn - out, flows };
+        }
+        // ยอดคงเหลือหลังแต่ละรายการ (เรียงตามเวลาที่บันทึก)
+        function walletRunning(w = wallet()) {
+            const m = new Map();
+            let run = w.opening;
+            if (w.open) m.set(w.open.id, run);
+            w.flows.slice().sort((a, b) => a.at - b.at || a.id.localeCompare(b.id)).forEach(t => { run += ledFlow(t); m.set(t.id, run); });
+            return m;
+        }
+        // ติ๊กรับ/จ่าย → บันทึกเป็นรายการเงินเข้า/ออก · เอาติ๊กออก → ลบรายการนั้น (เงินกลับคืน)
+        const findTick = (type, ref, month) => appData.ledger.find(t => t.type === type && t.ref === ref && (type !== 'recv' || t.month === month));
+        function addTick(type, { ref, name, month, amount, note, date }) {
+            if (findTick(type, ref, month)) return;
+            appData.ledger.push({ id: ledId(type), type, at: Date.now(), kind: LED_TYPE_KIND[type], ref, name, month, date: date || todayKey(), amount, note: note || name });
+        }
+        function removeTick(type, ref, month) {
+            appData.ledger = appData.ledger.filter(t => !(t.type === type && t.ref === ref && (type !== 'recv' || t.month === month)));
+        }
+        // ให้ยอดของรายการที่ติ๊กไว้ตรงกับยอดล่าสุดของรายการเสมอ (แก้ยอด/ปรับยอดภายหลัง) และลบรายการที่ไม่ได้ติ๊กแล้ว
+        function reconcileTicks() {
+            const inc = new Map(appData.customIncomes.map(x => [x.id, x])), fx = new Map(appData.fixedExpenses.map(x => [x.id, x])), ln = new Map(appData.loans.map(x => [x.id, x]));
+            const seen = new Set();
+            appData.ledger = appData.ledger.filter(t => {
+                let v;
+                if (t.type === 'recv') {
+                    const i = inc.get(t.ref); if (!i) return true;
+                    if (!i.used.includes(t.month)) return false;
+                    v = effAmt(i, 'inc', t.month);
+                } else if (t.type === 'pay') {
+                    const f = fx.get(t.ref); if (!f) return true;
+                    if (!f.paid) return false;
+                    v = effAmt(f, 'exp');
+                } else if (t.type === 'loan') {
+                    const [id, n] = splitLoanRef(t.ref), l = ln.get(id); if (!l || n > l.months) return true;
+                    if (!isPaid(l, n)) return false;
+                    v = payAmt(l, n);
+                } else return true;
+                const key = `${t.type}|${t.ref}|${t.type === 'recv' ? t.month : ''}`; // ติ๊กซ้ำจากสองเครื่อง → เก็บรายการเดียว
+                if (seen.has(key)) return false;
+                seen.add(key);
+                if (Math.abs(v - t.amount) >= 0.005) t.amount = v;
+                return true;
+            });
+        }
+        function setOpening(amount) {
+            appData.ledger.push({ id: ledId('open'), type: 'open', at: Date.now(), kind: 'inc', ref: '', name: 'ตั้งยอดเงินคงเหลือ', month: todayKey().slice(0, 7), date: todayKey(), amount, note: 'ตั้งยอดเงินคงเหลือ' });
+        }
 
         function calc(month) {
             const incomes = appData.customIncomes.map(i => ({ ...i, base: i.amount, amount: effAmt(i, 'inc', month) }));
@@ -3650,9 +4088,9 @@
             const adj = adjLineHTML(x, k, month), eff = effAmt(x, k, month);
             return `
                 <div class="row ${done ? 'done' : ''} ${adj ? 'has-adj' : ''}" data-id="${esc(x.id)}">
-                    <label class="check ${isInc ? 'used' : ''}" title="${isInc ? 'ใช้ไปแล้วในเดือนนี้' : 'จ่ายแล้ว'}"><input type="checkbox" data-field="${kind}" ${done ? 'checked' : ''} aria-label="${isInc ? 'ใช้ไปแล้ว' : 'จ่ายแล้ว'}"><span>${ICON_CHECK}</span></label>
+                    <label class="check ${isInc ? 'used' : ''}" title="${isInc ? 'ได้รับเงินแล้ว (บวกเข้ายอดคงเหลือ)' : 'จ่ายแล้ว (หักจากยอดคงเหลือ)'}"><input type="checkbox" data-field="${kind}" ${done ? 'checked' : ''} aria-label="${isInc ? 'ได้รับแล้ว' : 'จ่ายแล้ว'}"><span>${ICON_CHECK}</span></label>
                     <input class="inline" data-field="name" value="${esc(x.name)}" aria-label="ชื่อรายการ" maxlength="80">
-                    <button type="button" class="pm-btn ${k}" data-adj title="เพิ่ม / ลดยอด (บันทึกลงตารางรายรับรายจ่าย)" aria-label="เพิ่มหรือลดยอด ${esc(x.name)}">${ICON_PM}</button>
+                    <span class="row-st ${done ? 'on' : ''}">${done ? (isInc ? 'รับแล้ว' : 'จ่ายแล้ว') : (isInc ? 'รอรับ' : 'ค้างจ่าย')}</span>
                     <span class="amt-wrap" data-base="ยอดตั้งต้น"><input class="inline amt ${eff < 0 ? 'neg' : ''}" type="text" inputmode="none" data-np="dec" data-field="amount" value="${fmt(eff)}" aria-label="จำนวนเงิน"></span>
                     <button type="button" class="del" data-del title="ลบ" aria-label="ลบ">${ICON_TRASH}</button>
                     ${adj}
@@ -3687,34 +4125,41 @@
             const savBal = savTotalIncl(), accN = appData.savAccounts.length, accIn = savIncluded().length;
 
             $('monthLabel').textContent = monthTitle(month);
-            const parts = [['income', c.incomeLeft, 'รายรับคงเหลือ'], ['expense', -c.unpaid, 'ค่าใช้จ่ายค้าง'], ['loan', -lm.unpaid, 'ค่าผ่อนค้าง'], ['sav', savBal, 'เงินฝาก']];
-            const on = parts.filter(([k]) => incl[k]);
-            const net = on.reduce((s, [, v]) => s + v, 0);
-            $('netEyebrow').textContent = incl.sav ? 'Total balance' : 'Available balance';
-            $('netLabel').textContent = incl.sav ? (incl.income ? 'ยอดเงินรวม (รวมเงินฝาก)' : 'ยอดเงินรวม') : 'คงเหลือใช้ได้';
-            $('netFormula').textContent = on.length
-                ? '= ' + on.map(([k, , label], i) => `${NEG_PARTS.has(k) ? (i ? ' − ' : '−') : (i ? ' + ' : '')}${label}`).join('')
-                : 'ยังไม่ได้เลือกยอด — แตะการ์ดเพื่อรวมยอด';
+            // ยอดเงินคงเหลือตอนนี้ (ไม่ขึ้นกับเดือนที่เลือก)
+            const w = wallet();
             const netEl = $('netAmount');
-            countTo(netEl, net, v => `${fmt(v)}<small>฿</small>`);
-            netEl.classList.toggle('neg', net < 0);
-            const base = (incl.income ? c.incomeTotal : 0) + (incl.sav ? Math.max(0, savBal) : 0);
-            const pct = base > 0 ? net / base : 0;
-            $('ring').classList.toggle('neg', net < 0);
+            countTo(netEl, w.balance, v => `${fmt(v)}<small>฿</small>`);
+            netEl.classList.toggle('neg', w.balance < 0);
+            $('netEyebrow').textContent = month === thisMonth ? 'Available balance' : `Available balance · ${monthShort(thisMonth)}`;
+            $('netFormula').innerHTML = w.set
+                ? `ตั้งยอด <b>${fmt(w.opening)}</b> <small>(${dateTitle(w.open.date, true)})</small> · รับ <b class="g">+${fmt(w.inn)}</b> · จ่าย <b class="r">−${fmt(w.out)}</b>`
+                : (w.flows.length ? `ยังไม่ได้ตั้งยอด · รับ <b class="g">+${fmt(w.inn)}</b> · จ่าย <b class="r">−${fmt(w.out)}</b>` : 'ยังไม่ได้ตั้งยอด — กรอกยอดเงินที่มีตอนนี้');
+            $('walletSetup').classList.toggle('hide', w.set);
+            $('walletEdit').classList.toggle('hide', !w.set);
+            const base = w.opening + w.inn;
+            const pct = base > 0 ? w.balance / base : 0;
+            $('ring').classList.toggle('neg', w.balance < 0);
             $('ringVal').style.strokeDashoffset = (263.9 * (1 - Math.max(0, Math.min(1, Math.abs(pct))))).toFixed(1);
             countTo($('ringPct'), Math.round(pct * 100), v => `${v}%`);
-            $('ringSub').textContent = incl.sav ? (incl.income ? 'ของรายรับ+เงินฝาก' : 'ของเงินฝาก') : 'ของรายรับ';
-            $('balIncCount').textContent = `รวม ${on.length}/4 ยอด`;
+            $('ringSub').textContent = w.balance < 0 ? 'ใช้เกิน' : 'ยังเหลือ';
+
+            // ถ้ารับ–จ่ายครบเดือนนี้: ยอดคงเหลือ + ยอดที่เลือกนำมาคิด (รายรับรอรับ − ค่าใช้จ่ายค้าง − ค่าผ่อนค้าง + เงินฝาก)
+            const parts = [['income', c.incomeLeft], ['expense', -c.unpaid], ['loan', -lm.unpaid], ['sav', savBal]];
+            const on = parts.filter(([k]) => incl[k]);
+            const proj = w.balance + on.reduce((s, [, v]) => s + v, 0);
+            countTo($('walletProj'), proj, v => `${fmt(v)} ฿`);
+            $('walletProj').classList.toggle('neg', proj < 0);
+            $('balIncCount').textContent = `คิด ${on.length}/4`;
             document.querySelectorAll('#balTiles [data-part]').forEach(t => {
                 const v = !!incl[t.dataset.part];
                 t.setAttribute('aria-pressed', String(v));
-                t.querySelector('.bt-pill em').textContent = v ? 'รวม' : 'ไม่รวม';
+                t.querySelector('.bt-pill em').textContent = v ? 'คิด' : 'ไม่คิด';
             });
             const bar = (id, r) => { $(id).style.width = (Math.max(0, Math.min(1, r || 0)) * 100).toFixed(1) + '%'; };
 
             countTo($('kIncomeLeft'), c.incomeLeft, v => `+${fmt(v)}`);
-            $('kIncomeLeftSub').textContent = c.incomes.length ? `ทั้งหมด ${fmt(c.incomeTotal)} · ใช้แล้ว ${fmt(c.incomeUsed)}` : 'ยังไม่มีรายรับ';
-            bar('kIncomeLeftBar', c.incomeTotal ? c.incomeLeft / c.incomeTotal : 0);
+            $('kIncomeLeftSub').textContent = c.incomes.length ? `รับแล้ว ${c.usedCount}/${c.incomes.length} · ${fmt(c.incomeUsed)} จาก ${fmt(c.incomeTotal)}` : 'ยังไม่มีรายรับ';
+            bar('kIncomeLeftBar', c.incomeTotal ? c.incomeUsed / c.incomeTotal : 0);
 
             countTo($('kUnpaid'), c.unpaid, v => `−${fmt(v)}`);
             $('kUnpaidSub').textContent = c.items.length ? `จ่ายแล้ว ${c.paidCount}/${c.items.length} · ทั้งหมด ${fmt(c.expTotal)}` : 'ยังไม่มีค่าใช้จ่าย';
@@ -3740,7 +4185,8 @@
             countTo($('incomeHeadTotal'), c.incomeTotal, baht);
             $('fixedCount').textContent = c.items.length;
             countTo($('fixedHeadTotal'), c.expTotal, baht);
-            $('fixedMonthText').textContent = `${MONTHS_SHORT[Number(month.slice(5)) - 1]} ${Number(month.slice(0, 4)) + 543} · ติ๊ก ✓ = จ่ายแล้ว`;
+            $('fixedMonthText').textContent = `${MONTHS_SHORT[Number(month.slice(5)) - 1]} ${Number(month.slice(0, 4)) + 543} · ติ๊ก ✓ = จ่ายแล้ว (หักจากยอดคงเหลือ)`;
+            $('incomeMonthText').textContent = `${monthShort(month)} · ติ๊ก ✓ = ได้รับเงินแล้ว (บวกเข้ายอดคงเหลือ)`;
             renderMonthTotal();
             renderPie();
 
@@ -3751,7 +4197,7 @@
             const t = e.target.closest('[data-part]'); if (!t) return;
             incl[t.dataset.part] = !incl[t.dataset.part];
             saveIncl(); renderSummary();
-            toast(`${incl[t.dataset.part] ? 'รวม' : 'ไม่รวม'}${t.querySelector('.bt-k').textContent}ในยอดแล้ว`);
+            toast(`${incl[t.dataset.part] ? 'นำ' : 'ไม่นำ'}${t.querySelector('.bt-k').textContent}มาคิดยอด “ถ้ารับ–จ่ายครบ” แล้ว`);
         });
         $('balTiles').addEventListener('keydown', (e) => {
             const g = e.target.closest('[data-goto]');
@@ -3792,17 +4238,20 @@
         }
         function renderMonthTotal() {
             const month = selectedMonth(), c = calc(month), lm = loanMonth(month), sv = savMonth(month);
-            const left = c.incomeTotal - c.expTotal - lm.total - sv.net;
+            // รายรับ/รายจ่ายอื่น ๆ ที่จดเอง (ปุ่ม บันทึกรายจ่าย / รับเงินอื่น)
+            let xs = 0, xe = 0, nxs = 0, nxe = 0;
+            appData.ledger.forEach(t => { if (t.month !== month) return; if (t.type === 'spend') { xs += t.amount; nxs++; } else if (t.type === 'earn') { xe += t.amount; nxe++; } });
+            const left = c.incomeTotal + xe - c.expTotal - xs - lm.total - sv.net;
             $('mtMonth').textContent = monthShort(month);
-            const base = Math.max(c.incomeTotal, c.expTotal + lm.total + Math.max(0, sv.net), 1);
-            const seg = [['a-exp', c.expTotal], ['a-loan', lm.total], ['a-sav', Math.max(0, sv.net)], ['a-left', Math.max(0, left)]];
+            const base = Math.max(c.incomeTotal + xe, c.expTotal + xs + lm.total + Math.max(0, sv.net), 1);
+            const seg = [['a-exp', c.expTotal], ['a-spend', xs], ['a-loan', lm.total], ['a-sav', Math.max(0, sv.net)], ['a-left', Math.max(0, left)]];
             const bar = $('mtBar');
-            if (!bar.children.length) bar.innerHTML = seg.map(([k]) => `<i class="${k}"></i>`).join('');
+            if (bar.children.length !== seg.length) bar.innerHTML = seg.map(([k]) => `<i class="${k}"></i>`).join('');
             seg.forEach(([k, v], i) => { bar.children[i].style.flexBasis = (v / base * 100).toFixed(2) + '%'; });
-            bar.title = `ค่าใช้จ่าย ${fmt(c.expTotal)} · ค่าผ่อน ${fmt(lm.total)} · เงินฝาก ${fmt(sv.net)} · คงเหลือ ${fmt(left)}`;
+            bar.title = `ค่าใช้จ่าย ${fmt(c.expTotal)} · รายจ่ายอื่น ${fmt(xs)} · ค่าผ่อน ${fmt(lm.total)} · เงินฝาก ${fmt(sv.net)} · คงเหลือ ${fmt(left)}`;
 
             // ตัวชี้วัดสุขภาพการเงิน (เทียบกับรายรับทั้งเดือน)
-            const inc = c.incomeTotal;
+            const inc = c.incomeTotal + xe;
             const hm = (k, r, levels) => {
                 if (!inc) return `<div class="hm na"><div class="hm-k">${k}</div><div class="hm-v num">–</div><div class="hm-s">ยังไม่มีรายรับ</div><div class="g"><i style="width:0"></i></div></div>`;
                 const p = r * 100, [cls, txt] = levels(p);
@@ -3815,11 +4264,12 @@
 
             const row = (sw, k, sub, v, cls = '') => `<div class="mt-row ${cls}"><i class="sw ${sw}"></i><div class="k">${k}${sub ? `<small>${sub}</small>` : ''}</div><b>${v}</b></div>`;
             $('mtRows').innerHTML =
-                row('green', 'รายรับทั้งหมด', `${c.incomes.length} รายการ`, `<span class="green">+${fmt(c.incomeTotal)}</span>`) +
+                row('green', 'รายรับทั้งหมด', `${c.incomes.length} รายการ · รับแล้ว ${fmt(c.incomeUsed)}${nxe ? ` · รับอื่น ๆ ${nxe} รายการ` : ''}`, `<span class="green">+${fmt(c.incomeTotal + xe)}</span>`) +
                 row('amber', 'ค่าใช้จ่าย', `${c.items.length} รายการ · จ่ายแล้ว ${fmt(c.expPaid)}`, `−${fmt(c.expTotal)}`) +
+                (nxs ? row('red', 'รายจ่ายอื่น ๆ', `${nxs} รายการที่จดเอง`, `−${fmt(xs)}`) : '') +
                 row('violet', 'ค่าผ่อน (จ่ายจริง)', lm.due.length ? `${lm.due.length} งวด · จ่ายแล้ว ${fmt(lm.paidAmt)}${Math.abs(lm.extra) >= 0.005 ? ` · ตามสัญญา ${fmt(lm.normal)} (${signed(lm.extra)})` : ''}` : 'ไม่มีค่างวดเดือนนี้', `−${fmt(lm.total)}`) +
                 row('green', 'เงินฝากสุทธิ', sv.tx.length ? `ฝาก ${fmt(sv.inn)}${sv.out ? ` · ถอน ${fmt(sv.out)}` : ''}${savPlanText(month)}` : `ยังไม่ได้ฝาก${savPlanText(month)}`, `${sv.net > 0 ? '−' : sv.net < 0 ? '+' : ''}${fmt(Math.abs(sv.net))}`) +
-                row('gold', 'คงเหลือหลังหักทั้งหมด', c.incomeTotal ? `${Math.round(left / c.incomeTotal * 100)}% ของรายรับ` : '', `<span class="${left < 0 ? 'red' : 'green'}">${fmt(left)} ฿</span>`, 'total');
+                row('gold', 'คงเหลือหลังหักทั้งหมด', inc ? `${Math.round(left / inc * 100)}% ของรายรับ` : '', `<span class="${left < 0 ? 'red' : 'green'}">${fmt(left)} ฿</span>`, 'total');
         }
         // ---- สรุปรายรับ–รายจ่าย: กราฟวงกลม "หมดไปกับอะไรบ้าง" ----
         const PIE_KEY = 'smart_expense_pie';
@@ -3827,7 +4277,7 @@
         let pieSel = -1, pieData = null;
         const PIE_SLOTS = 6;
         const PIE_GROUPS = {
-            exp: ['ค่าใช้จ่าย', 'var(--amber)'], loan: ['ค่าผ่อน', '#9B86F5'], spend: ['ใช้จ่ายจากรายรับ', 'var(--red)'], sav: ['เก็บออม', 'var(--green)'],
+            exp: ['ค่าใช้จ่าย', 'var(--amber)'], loan: ['ค่าผ่อน', '#9B86F5'], spend: ['ใช้จ่ายอื่น ๆ', 'var(--red)'], sav: ['เก็บออม', 'var(--green)'],
             inc: ['รายรับประจำ', 'var(--green)'], extra: ['รับเพิ่ม', 'var(--accent)'], wd: ['ถอนเงินฝาก', '#6AABF1']
         };
         // เดือนที่มีข้อมูลจริง (ใช้นับรายรับในมุมมองทั้งปี — ไม่นับเดือนที่ยังไม่ได้ใช้แอป)
@@ -3848,10 +4298,14 @@
             months.forEach(month => {
                 appData.fixedExpenses.filter(f => f.month === month).forEach(f => add(out, 'out', 'exp', f.name, ledEmoji(f.name, -1), effAmt(f, 'exp'), 'ค่าใช้จ่าย'));
                 appData.loans.forEach(l => { const n = loanNInMonth(l, month); if (n) add(out, 'out', 'loan', l.name, l.icon, payAmt(l, n), 'ค่างวด'); });
-                appData.ledger.filter(t => t.month === month && t.kind === 'inc').forEach(t => {
+                appData.ledger.filter(t => t.month === month && t.type === 'adj' && t.kind === 'inc').forEach(t => {
                     const src = ledItem(t)?.name || t.name;
                     if (t.amount < 0) add(out, 'out', 'spend', t.note || 'ใช้จ่าย', ledEmoji(t.note, -1), -t.amount, `จาก${src}`);
                     else add(inn, 'in', 'extra', t.note || 'รับเพิ่ม', ledEmoji(t.note, 1), t.amount, `เข้า${src}`);
+                });
+                appData.ledger.filter(t => t.month === month && (t.type === 'spend' || t.type === 'earn')).forEach(t => {
+                    if (t.type === 'spend') add(out, 'out', 'spend', t.note || 'รายจ่ายอื่น ๆ', ledEmoji(t.note, -1), t.amount, 'จดเอง');
+                    else add(inn, 'in', 'extra', t.note || 'รับเพิ่ม', ledEmoji(t.note, 1), t.amount, 'จดเอง');
                 });
                 appData.customIncomes.forEach(i => add(inn, 'in', 'inc', i.name, ledEmoji(i.name, 1), i.amount, 'รายรับประจำ'));
                 const sv = savMonth(month);
@@ -4080,15 +4534,15 @@
             let html = `
                 <div class="sum-box num">
                     <div><span>รายรับทั้งหมด</span><b>${baht(c.incomeTotal)}</b></div>
-                    <div><span>− ใช้ไปแล้ว</span><span>${baht(c.incomeUsed)}</span></div>
+                    <div><span>· ได้รับแล้ว</span><span>${baht(c.incomeUsed)}</span></div>
                     <div><span>ค่าใช้จ่ายทั้งหมด</span><b>${baht(c.expTotal)}</b></div>
-                    <div><span>− จ่ายแล้ว</span><span>${baht(c.expPaid)}</span></div>
-                    <div class="total"><span>คงเหลือใช้ได้</span><b class="${c.net >= 0 ? 'green' : 'red'}">${baht(c.net)}</b></div>
+                    <div><span>· จ่ายแล้ว</span><span>${baht(c.expPaid)}</span></div>
+                    <div class="total"><span>รายรับ − ค่าใช้จ่าย</span><b class="${c.incomeTotal - c.expTotal >= 0 ? 'green' : 'red'}">${baht(c.incomeTotal - c.expTotal)}</b></div>
                 </div>`;
             html += `<div class="sec-title">รายรับ (${c.incomes.length})</div>`;
             html += c.incomes.length ? c.incomes.map(i => {
                 const used = i.used.includes(key);
-                return `<div class="d-row ${used ? 'done' : ''}"><div class="l"><span class="tag ${used ? 'used' : 'free'}">${used ? 'ใช้แล้ว' : 'ยังไม่ใช้'}</span><span class="nm">${esc(i.name)}</span></div><b class="am num">${baht(i.amount)}</b></div>`;
+                return `<div class="d-row ${used ? 'done' : ''}"><div class="l"><span class="tag ${used ? 'used' : 'free'}">${used ? 'รับแล้ว' : 'รอรับ'}</span><span class="nm">${esc(i.name)}</span></div><b class="am num">${baht(i.amount)}</b></div>`;
             }).join('') : emptyHTML('ยังไม่มีรายรับ');
             html += `<div class="sec-title">ค่าใช้จ่าย (${c.items.length})</div>`;
             html += c.items.length ? c.items.map(f => `
@@ -4126,6 +4580,7 @@
             document.querySelectorAll('.tab').forEach(b => { const on = b.dataset.page === p; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
             $('tabbar').style.setProperty('--i', PAGES.indexOf(p));
             $('tabbar').classList.remove('away');
+            document.body.dataset.page = p; // ปุ่มบันทึกด่วนแสดงเฉพาะหน้าภาพรวม/รายรับจ่าย
             renderPage(p);
             if (p === 'overview') requestAnimationFrame(() => renderChart(yearRows, selectedMonth()));
             if (changed && scroll) window.scrollTo({ top: 0 });
@@ -4143,6 +4598,7 @@
                 const atEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 24;
                 if (y < 80 || atEnd || dy < -6) bar.classList.remove('away');
                 else if (dy > 6 && !document.activeElement?.matches?.('input, textarea')) bar.classList.add('away');
+                document.body.classList.toggle('bar-away', bar.classList.contains('away'));
                 if (Math.abs(dy) > 6 || y < 80) lastY = y;
             };
             window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
@@ -4166,9 +4622,119 @@
             if (!hasData(data)) { toast('ไม่พบข้อมูลในไฟล์นี้'); return; }
             const msg = `รายรับ ${data.customIncomes.length} · ค่าใช้จ่าย ${data.fixedExpenses.length}${data.ledger.length ? ` · รายการรับ-จ่าย ${data.ledger.length}` : ''} · ผ่อน ${data.loans.length} · บัญชีเงินฝาก ${data.savAccounts.length} · รายการฝาก ${data.savTx.length} — ข้อมูลปัจจุบันจะถูกแทนที่`;
             if (!(await confirmDialog('กู้คืนข้อมูลจากไฟล์?', msg, 'กู้คืนข้อมูล', 'ยกเลิก', 'btn-primary'))) return;
+            if (hasData(appData)) snapshot(JSON.stringify(appData), 'ก่อนกู้คืน');
             appData = data;
             saveData(); updateUI();
             toast('กู้คืนข้อมูลเรียบร้อย ✓');
+        });
+
+        // ================= ตรวจสอบ / กู้คืนข้อมูล: เทียบข้อมูลในเครื่อง · สำเนาย้อนหลัง · Google Sheets · ไฟล์สำรอง =================
+        // รวมแบบ "เพิ่มเฉพาะที่ขาด" — ไม่ลบ ไม่แก้ข้อมูลที่มีอยู่แล้ว
+        const COLS = [['customIncomes', 'รายรับ'], ['fixedExpenses', 'ค่าใช้จ่าย'], ['ledger', 'รายการรับ–จ่าย'], ['loans', 'รายการผ่อน'], ['savAccounts', 'บัญชีเงินฝาก'], ['savTx', 'รายการฝาก/ถอน']];
+        function missingIn(src) {
+            const out = {}; let total = 0;
+            COLS.forEach(([k]) => { const ids = new Set(appData[k].map(x => x.id)); out[k] = src[k].filter(x => !ids.has(x.id)); total += out[k].length; });
+            // งวดผ่อนที่ลงจ่ายไว้ในสำเนา แต่ในเครื่องไม่มี
+            let pays = 0;
+            src.loans.forEach(l => { const o = appData.loans.find(x => x.id === l.id); if (o) pays += l.pays.filter(p => !o.pays.some(q => q.n === p.n)).length; });
+            out.pays = pays; total += pays;
+            out.total = total;
+            return out;
+        }
+        function mergeMissing(src) {
+            const m = missingIn(src);
+            if (!m.total) return 0;
+            COLS.forEach(([k]) => { appData[k] = [...appData[k], ...m[k].map(x => JSON.parse(JSON.stringify(x)))]; });
+            src.loans.forEach(l => {
+                const o = appData.loans.find(x => x.id === l.id); if (!o || o === l) return;
+                l.pays.forEach(p => { if (!o.pays.some(q => q.n === p.n)) o.pays.push({ ...p }); });
+                o.pays.sort((a, b) => a.n - b.n);
+            });
+            return m.total;
+        }
+        const missTxt = (m) => COLS.filter(([k]) => m[k].length).map(([k, t]) => `${t} ${m[k].length}`).concat(m.pays ? [`งวดผ่อนที่จ่าย ${m.pays}`] : []).join(' · ');
+        const countTxt = (d) => `รายรับ ${d.customIncomes.length} · ค่าใช้จ่าย ${d.fixedExpenses.length} · รายการรับ–จ่าย ${d.ledger.length} · ผ่อน ${d.loans.length} · เงินฝาก ${d.savTx.length}`;
+        let dmSources = []; // [{ id, title, sub, data }]
+        function monthsSummary(d) {
+            const m = new Map();
+            const bump = (k, f) => { if (!k) return; const o = m.get(k) || { exp: 0, led: 0 }; o[f]++; m.set(k, o); };
+            d.fixedExpenses.forEach(f => bump(f.month, 'exp'));
+            d.ledger.forEach(t => bump(t.month, 'led'));
+            return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+        }
+        function renderDataCheck() {
+            const ms = monthsSummary(appData);
+            let html = `<div class="dm-box">
+                <div class="dm-h"><span class="dm-e">📱</span><div><b>ข้อมูลในเครื่องนี้</b><small>${countTxt(appData)}</small></div></div>
+                ${ms.length ? `<div class="dm-months">${ms.map(([k, o]) => `<button type="button" class="dm-m" data-dm-month="${k}"><b>${monthShort(k)}</b><span>ค่าใช้จ่าย ${o.exp} · รับ–จ่าย ${o.led}</span></button>`).join('')}</div>
+                <p class="dm-tip">แตะเดือนเพื่อไปดูข้อมูลของเดือนนั้น — ข้อมูลแต่ละเดือนแยกกัน (ขึ้นเดือนใหม่ หน้าแรกจะว่างจนกว่าจะเพิ่ม/คัดลอกรายการ) · หน้า <b>รายรับจ่าย</b> กด <b>ทั้งหมด</b> เพื่อดูทุกเดือน</p>` : '<p class="dm-tip">ในเครื่องนี้ยังไม่มีข้อมูล</p>'}
+            </div>`;
+            html += `<div class="sec-label">แหล่งข้อมูลสำรอง</div>`;
+            html += dmSources.length ? dmSources.map((src, i) => {
+                const miss = missingIn(src.data);
+                return `<div class="dm-src ${miss.total ? 'has' : ''}">
+                    <div class="dm-h"><span class="dm-e">${src.icon}</span><div><b>${esc(src.title)}</b><small>${esc(src.sub)} · ${countTxt(src.data)}</small></div></div>
+                    ${miss.total ? `<div class="dm-miss">พบ <b>${miss.total}</b> รายการที่ไม่มีในเครื่องนี้: ${missTxt(miss)}</div>
+                        <button type="button" class="btn btn-primary btn-sm" data-dm-merge="${i}">รวม ${miss.total} รายการกลับเข้ามา</button>` : '<div class="dm-ok">✓ ไม่มีรายการที่ขาด</div>'}
+                </div>`;
+            }).join('') : '<p class="dm-tip">ยังไม่มีสำเนาย้อนหลังในเครื่อง (แอปจะเก็บให้อัตโนมัติวันละครั้ง)</p>';
+            html += `<div class="stack" style="margin-top:12px">
+                ${gs ? '<button type="button" class="btn btn-ghost" id="dmSheet">ตรวจกับ Google Sheets</button>' : ''}
+                <button type="button" class="btn btn-ghost" id="dmFileBtn">ตรวจกับไฟล์สำรอง (.json)</button>
+            </div>
+            <div class="dm-help">
+                <b>ข้อมูลยังไม่ครบ?</b>
+                <ul>
+                    <li><b>iPhone:</b> แอปที่เปิดจากไอคอนบนหน้าจอ กับ Safari เก็บข้อมูลแยกกัน — ลองเปิดเว็บนี้ใน Safari (หรือกลับกัน) → เมนู ⋮ → <b>สำรองข้อมูล</b> แล้วมาที่นี่กด <b>ตรวจกับไฟล์สำรอง</b></li>
+                    <li><b>Google Sheets:</b> เปิดชีต → <b>ไฟล์ → ประวัติเวอร์ชัน → ดูประวัติเวอร์ชัน</b> เลือกเวอร์ชันก่อนข้อมูลหาย → <b>คืนค่าเวอร์ชันนี้</b> แล้วกลับมากด <b>ตรวจกับ Google Sheets</b></li>
+                    <li>Safari ลบข้อมูลเว็บที่ไม่ได้เปิดนาน ๆ ได้ — เชื่อม Google Sheets ไว้ หรือกดสำรองข้อมูลเป็นระยะ</li>
+                </ul>
+            </div>`;
+            $('dmBody').innerHTML = html;
+        }
+        function openDataCheck() {
+            dmSources = [];
+            const add = (icon, title, sub, raw) => { try { const d = normalize(JSON.parse(raw)); if (hasData(d)) dmSources.push({ icon, title, sub, data: d }); } catch {} };
+            snapList().forEach(x => add('🗂️', `สำเนาในเครื่อง ${x.key.includes('_') ? `(${x.key.split('_').slice(1).join(' ')})` : ''}`.trim(), new Date(x.at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }), safeGet(SNAP_PREFIX + x.key)));
+            add('💾', 'สำเนาล่าสุดที่ไม่ว่าง', 'เก็บอัตโนมัติ', safeGet(LASTGOOD_KEY));
+            renderDataCheck();
+            openSheet('dataModal');
+        }
+        $('dataCheckBtn').addEventListener('click', openDataCheck);
+        $('dmBody').addEventListener('click', async (e) => {
+            const mb = e.target.closest('[data-dm-month]');
+            if (mb) { closeSheet('dataModal'); selectMonth(mb.dataset.dmMonth); showPage('overview'); return; }
+            const b = e.target.closest('[data-dm-merge]');
+            if (b) {
+                const src = dmSources[Number(b.dataset.dmMerge)]; if (!src) return;
+                const n = mergeMissing(src.data);
+                if (!n) { toast('ไม่มีรายการที่ขาด'); return; }
+                saveData(); updateUI(); renderDataCheck();
+                toast(`รวมรายการที่หายกลับมาแล้ว ${n} รายการ ✓`);
+                return;
+            }
+            if (e.target.closest('#dmFileBtn')) { $('dmFile').value = ''; $('dmFile').click(); return; }
+            if (e.target.closest('#dmSheet')) {
+                const btn = e.target.closest('#dmSheet');
+                btn.disabled = true; btn.textContent = 'กำลังโหลดข้อมูลจากชีต…';
+                try {
+                    const json = await gsCall('load');
+                    const d = keepLocalUsed(normalize(json.data), json);
+                    dmSources = dmSources.filter(x => x.icon !== '📗');
+                    dmSources.unshift({ icon: '📗', title: `Google Sheets${gs?.sheetName ? ` “${gs.sheetName}”` : ''}`, sub: 'ข้อมูลในชีตตอนนี้', data: d });
+                    renderDataCheck();
+                } catch (err) { toast(err.message); btn.disabled = false; btn.textContent = 'ตรวจกับ Google Sheets'; }
+            }
+        });
+        $('dmFile').addEventListener('change', async (e) => {
+            const file = e.target.files?.[0]; if (!file) return;
+            try {
+                const json = JSON.parse(await file.text()); const d = normalize(json.data || json);
+                if (!hasData(d)) { toast('ไม่พบข้อมูลในไฟล์นี้'); return; }
+                dmSources = dmSources.filter(x => x.icon !== '📄');
+                dmSources.unshift({ icon: '📄', title: file.name, sub: json.exportedAt ? `สำรองเมื่อ ${new Date(json.exportedAt).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })}` : 'ไฟล์สำรอง', data: d });
+                renderDataCheck();
+            } catch { toast('ไฟล์ไม่ถูกต้อง — เลือกไฟล์ .json ที่สำรองจากแอปนี้'); }
         });
 
         // ================= Shared helpers (วันที่ / ไอคอน) =================
@@ -4329,8 +4895,12 @@
         function setPay(l, n, patch) {
             let p = getPay(l, n);
             if (!p) { p = { n, paid: false, date: '', note: '', inst: null, items: null, actual: null }; l.pays.push(p); l.pays.sort((a, b) => a.n - b.n); }
+            const was = !!p.paid;
             Object.assign(p, patch);
             if (!payHasData(p)) l.pays = l.pays.filter(x => x !== p);
+            // จ่ายค่างวด = หักออกจากยอดเงินคงเหลือ (บันทึกลงตารางรายรับรายจ่าย)
+            if (!was && p.paid) addTick('loan', { ref: loanRef(l, n), name: l.name, month: shiftMonth(l.start, n - 1), amount: payAmt(l, n), note: `ค่างวด ${l.name} (${n}/${l.months})`, date: DATE_RE.test(p.date) ? p.date : '' });
+            else if (was && !p.paid) removeTick('loan', loanRef(l, n));
         }
         // ค่างวดตามสัญญาของงวดที่ n (งวดแรกอาจต่างจากงวดอื่น) · จ่ายจริง = ตามสัญญา + ค่าใช้จ่ายเพิ่ม (ดอกเบี้ย ค่าธรรมเนียม ฯลฯ)
         // แก้ยอดจ่ายจริงรายงวดได้ด้วย pays[].actual
@@ -5580,20 +6150,38 @@
             return out;
         }
         const ledOfMonth = (month) => appData.ledger.filter(t => t.month === month);
+        // ปรับยอดแบบเดิมของรายการที่ติ๊กรับ/จ่ายแล้ว → รวมอยู่ในยอดที่ติ๊กแล้ว ไม่นับซ้ำเป็นเงินเข้า/ออก
+        function cashPred() {
+            const recv = new Set(), pay = new Set();
+            appData.ledger.forEach(t => { if (t.type === 'recv') recv.add(`${t.ref}|${t.month}`); else if (t.type === 'pay') pay.add(t.ref); });
+            const absorbed = (t) => t.type === 'adj' && (t.kind === 'inc' ? recv.has(`${t.ref}|${t.month}`) : pay.has(t.ref));
+            return { absorbed, cash: (t) => t.type !== 'open' && !absorbed(t) };
+        }
+        const LED_TYPE_TXT = { adj: '', open: 'ตั้งยอดเงิน', recv: 'รับเงิน (ติ๊กรายรับ)', pay: 'จ่ายค่าใช้จ่าย', loan: 'จ่ายค่างวด', spend: 'รายจ่ายอื่น ๆ', earn: 'รายรับอื่น ๆ' };
+        const ledTypeTxt = (t) => t.type === 'adj' ? `ปรับยอด${kindTxt(t.kind)}` : LED_TYPE_TXT[t.type];
+        const ledTitle = (t, f = ledFlow(t)) => t.type === 'open' ? 'ตั้งยอดเงินคงเหลือ' : (t.note || (f < 0 ? 'เงินออก' : 'เงินเข้า'));
+        const ledFrom = (t) => {
+            if (t.type === 'adj' || t.type === 'recv' || t.type === 'pay') { const it = ledItem(t); return esc(it?.name || t.name) + (it ? '' : ' <em>(ลบแล้ว)</em>'); }
+            if (t.type === 'loan') { const l = appData.loans.find(x => x.id === splitLoanRef(t.ref)[0]); return esc(l?.name || t.name) + (l ? '' : ' <em>(ลบแล้ว)</em>'); }
+            return t.type === 'open' ? 'ยอดเงินคงเหลือ' : 'กรอกเอง';
+        };
+        const ledIcon = (t, f) => t.type === 'open' ? '👛' : t.type === 'loan' ? (appData.loans.find(x => x.id === splitLoanRef(t.ref)[0])?.icon || '💳') : ledEmoji(t.note, f);
+        let ledRange = safeGet('smart_expense_ledrange') === 'all' ? 'all' : 'month';
 
         function renderLedger(anim = false) {
             const month = selectedMonth();
             const all = ledOfMonth(month);
-            const bal = ledBalances(all);
+            const { cash } = cashPred();
+            const flows = all.filter(cash);
             $('ledMonthLabel').textContent = monthTitle(month);
 
             let inn = 0, out = 0, nIn = 0, nOut = 0;
-            all.forEach(t => { const f = ledFlow(t); if (f > 0) { inn += f; nIn++; } else { out -= f; nOut++; } });
+            flows.forEach(t => { const f = ledFlow(t); if (f > 0) { inn += f; nIn++; } else if (f < 0) { out -= f; nOut++; } });
             const net = inn - out;
             countTo($('ledNet'), net, v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fmt(Math.abs(v))}<small>฿</small>`);
             $('ledNet').classList.toggle('neg', net < 0);
-            const days = new Set(all.map(t => t.date)).size;
-            $('ledNetSub').textContent = all.length ? `${all.length} รายการ · ${days} วันที่มีรายการ` : 'ยังไม่มีรายการเดือนนี้ — กด ± ที่รายรับ/ค่าใช้จ่าย';
+            const days = new Set(flows.map(t => t.date)).size, w = wallet();
+            $('ledNetSub').innerHTML = `${flows.length ? `${flows.length} รายการ · ${days} วัน` : 'ยังไม่มีรายการเดือนนี้'} · คงเหลือตอนนี้ <b class="${w.balance < 0 ? 'r' : ''}">${fmt(w.balance)} ฿</b>`;
             countTo($('ledIn'), inn, v => `+${fmt(v)}`);
             countTo($('ledOut'), out, v => `−${fmt(v)}`);
             const [y, m] = month.split('-').map(Number), dim = daysIn(y, m);
@@ -5603,7 +6191,7 @@
 
             // กราฟรายวัน
             const byDay = Array.from({ length: dim }, () => ({ i: 0, o: 0 }));
-            all.forEach(t => { const d = Number(t.date.slice(8)) - 1, f = ledFlow(t); if (t.date.slice(0, 7) === month && byDay[d]) f > 0 ? byDay[d].i += f : byDay[d].o -= f; });
+            flows.forEach(t => { const d = Number(t.date.slice(8)) - 1, f = ledFlow(t); if (t.date.slice(0, 7) === month && byDay[d]) f > 0 ? byDay[d].i += f : byDay[d].o -= f; });
             const max = Math.max(1, ...byDay.map(d => Math.max(d.i, d.o)));
             const chart = $('ledChart');
             if (chart.children.length !== dim) chart.innerHTML = byDay.map((_, d) => `<div class="ld-col" data-day="${d + 1}" role="button" tabindex="0" aria-label="วันที่ ${d + 1}"><div class="ld-bars"><i class="bi"></i><i class="bo"></i></div><span class="lb">${(d + 1) % 5 === 0 || d === 0 ? d + 1 : ''}</span></div>`).join('');
@@ -5626,7 +6214,7 @@
 
             // ใช้จ่ายกับอะไรบ้าง (จัดกลุ่มตามค่าอะไร)
             const cats = new Map();
-            all.forEach(t => { const f = ledFlow(t); if (f >= 0) return; const k = t.note || 'อื่น ๆ'; cats.set(k, (cats.get(k) || 0) - f); });
+            flows.forEach(t => { const f = ledFlow(t); if (f >= 0) return; const k = t.type === 'loan' ? `ค่างวด ${t.name}` : (t.note || 'อื่น ๆ'); cats.set(k, (cats.get(k) || 0) - f); });
             $('ledCatCard').classList.toggle('hide', !cats.size);
             if (cats.size) {
                 let rows = [...cats.entries()].sort((a, b) => b[1] - a[1]);
@@ -5640,25 +6228,37 @@
                         <div class="lcat-bar"><i style="width:${(v / cmax * 100).toFixed(1)}%"></i></div></div>
                     </div>`).join('');
             }
-            renderLedTable(anim, all, bal);
+            renderLedTable(anim);
         }
 
-        function renderLedTable(anim, all = ledOfMonth(selectedMonth()), bal = ledBalances(all)) {
+        // ยอดคงเหลือหลังแต่ละรายการ: รายการรับ/จ่ายจริง = ยอดเงินคงเหลือ · ปรับยอดแบบเดิม = ยอดของรายการนั้น
+        function ledBalAll() {
+            const bal = ledBalances(appData.ledger.filter(t => t.type === 'adj'));
+            walletRunning().forEach((v, k) => bal.set(k, v));
+            return bal;
+        }
+
+        function renderLedTable(anim) {
+            const isAll = ledRange === 'all';
+            const all = isAll ? appData.ledger : ledOfMonth(selectedMonth());
+            const bal = ledBalAll(), { cash, absorbed } = cashPred();
+            document.querySelectorAll('#ledRange button').forEach(b => b.classList.toggle('on', b.dataset.r === ledRange));
+            $('ledRangeTxt').textContent = isAll ? 'ทุกเดือน' : monthShort(selectedMonth());
             const q = ledQuery.trim().toLowerCase();
             const list = all.filter(t => {
                 const f = ledFlow(t);
-                if (ledFilterSel === 'in' && f < 0) return false;
-                if (ledFilterSel === 'out' && f > 0) return false;
-                if (ledDay && t.date !== ledDay) return false;
-                if (q && !`${t.note} ${ledItem(t)?.name || t.name} ${kindTxt(t.kind)}`.toLowerCase().includes(q)) return false;
+                if (ledFilterSel === 'in' && f <= 0) return false;
+                if (ledFilterSel === 'out' && f >= 0) return false;
+                if (!isAll && ledDay && t.date !== ledDay) return false;
+                if (q && !`${ledTitle(t)} ${ledItem(t)?.name || t.name} ${ledTypeTxt(t)}`.toLowerCase().includes(q)) return false;
                 return true;
-            }).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+            }).sort((a, b) => b.date.localeCompare(a.date) || (b.at - a.at) || b.id.localeCompare(a.id));
             $('ledCount').textContent = list.length;
-            $('ledDayChip').classList.toggle('hide', !ledDay);
-            if (ledDay) $('ledDayChip').innerHTML = `<button type="button" class="chip on" data-clear-day>${ICON_CAL}<span>เฉพาะ ${dateLong(ledDay)}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
+            $('ledDayChip').classList.toggle('hide', !ledDay || isAll);
+            if (ledDay && !isAll) $('ledDayChip').innerHTML = `<button type="button" class="chip on" data-clear-day>${ICON_CAL}<span>เฉพาะ ${dateLong(ledDay)}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
 
             if (!all.length) {
-                $('ledTable').innerHTML = `<div class="empty-big"><span class="e">🧾</span><b>ยังไม่มีรายการในเดือนนี้</b><p>กดปุ่ม ± ที่รายรับหรือค่าใช้จ่าย เช่น “เงินเดือน −120 ค่าข้าว” รายการจะมาแสดงในตารางนี้</p><button type="button" class="btn-add" data-led-add>${ICON_PLUS}บันทึกรายการแรก</button></div>`;
+                $('ledTable').innerHTML = `<div class="empty-big"><span class="e">🧾</span><b>${isAll ? 'ยังไม่มีรายการ' : 'ยังไม่มีรายการในเดือนนี้'}</b><p>ติ๊ก “ได้รับแล้ว / จ่ายแล้ว” ที่หน้าภาพรวม หรือกด “บันทึก” เพื่อจดรายจ่ายอื่น ๆ เช่น ค่าข้าว 60 — ทุกรายการจะมาแสดงในตารางนี้${isAll ? '' : '<br>ดูรายการเดือนอื่นได้ที่ปุ่ม “ทั้งหมด”'}</p><button type="button" class="btn-add" data-led-add>${ICON_PLUS}บันทึกรายจ่าย</button></div>`;
                 $('ledFoot').innerHTML = '';
                 return;
             }
@@ -5668,37 +6268,61 @@
                 return;
             }
             let html = `<div class="l-head"><span></span><span>รายการ</span><span>จากรายการ</span><span class="r">จำนวนเงิน</span><span class="r">คงเหลือ</span></div>`;
-            let cur = '', n = 0;
-            list.slice(0, ledLimit).forEach(t => {
+            let cur = '', curM = '', n = 0;
+            const shown = list.slice(0, ledLimit);
+            shown.forEach(t => {
+                if (isAll && t.date.slice(0, 7) !== curM) {
+                    curM = t.date.slice(0, 7);
+                    const mm = list.filter(x => x.date.slice(0, 7) === curM && cash(x));
+                    const mi = mm.reduce((s, x) => s + Math.max(0, ledFlow(x)), 0), mo = mm.reduce((s, x) => s + Math.max(0, -ledFlow(x)), 0);
+                    html += `<div class="l-month"><b>${monthTitle(curM)}</b><span class="num"><i class="g">+${fmt(mi)}</i> <i class="r">−${fmt(mo)}</i></span></div>`;
+                }
                 if (t.date !== cur) {
                     cur = t.date;
-                    const dn = list.filter(x => x.date === cur).reduce((s, x) => s + ledFlow(x), 0);
+                    const dn = list.filter(x => x.date === cur && cash(x)).reduce((s, x) => s + ledFlow(x), 0);
                     const [yy, mm, dd] = cur.split('-').map(Number);
                     html += `<div class="l-day ${cur === todayKey() ? 'is-today' : ''}"><span><i class="l-dd">${dd}</i>${cur === todayKey() ? 'วันนี้ · ' : ''}${DAYS_TH[new Date(yy, mm - 1, dd).getDay()]} ${dd} ${MONTHS_SHORT[mm - 1]} ${yy + 543}</span><b class="num ${dn < 0 ? 'red' : 'green'}">${signed(dn)}</b></div>`;
                 }
-                const f = ledFlow(t), it = ledItem(t), b = bal.get(t.id);
+                const f = ledFlow(t), b = bal.get(t.id), abs = absorbed(t);
+                const dir = t.type === 'open' ? 'open' : f < 0 ? 'out' : 'in';
+                const amt = t.type === 'open' ? `${fmt(t.amount)}` : `${f < 0 ? '−' : '+'}${fmt(Math.abs(f))}`;
                 html += `
-                    <div class="lrow ${f < 0 ? 'out' : 'in'} ${anim ? 'enter' : ''}" data-led="${esc(t.id)}" role="button" tabindex="0" style="animation-delay:${Math.min(n++, 14) * 28}ms" aria-label="แก้ไข ${esc(t.note)}">
-                        <span class="l-ico">${ledEmoji(t.note, f)}</span>
-                        <div class="l-main"><b>${esc(t.note || (f < 0 ? 'เงินออก' : 'เงินเข้า'))}</b><span><i class="l-dot ${t.kind}"></i>${kindTxt(t.kind)} · ${esc(it?.name || t.name)}${it ? '' : ' (ลบแล้ว)'}</span></div>
-                        <span class="l-from"><i class="l-dot ${t.kind}"></i><span>${esc(it?.name || t.name)}${it ? '' : ' <em>(ลบแล้ว)</em>'}</span></span>
-                        <div class="l-right"><b class="l-amt num">${f < 0 ? '−' : '+'}${fmt(Math.abs(f))}</b><span class="l-bal num">${b === undefined ? '—' : `<em>เหลือ </em>${fmt(b)}`}</span></div>
+                    <div class="lrow ${dir} t-${t.type} ${abs ? 'absorbed' : ''} ${anim ? 'enter' : ''}" data-led="${esc(t.id)}" role="button" tabindex="0" style="animation-delay:${Math.min(n++, 14) * 28}ms" aria-label="${esc(ledTitle(t, f))}">
+                        <span class="l-ico">${ledIcon(t, f)}</span>
+                        <div class="l-main"><b>${esc(ledTitle(t, f))}</b><span><i class="l-dot ${t.kind} ${t.type}"></i>${ledTypeTxt(t)}${t.type === 'open' || ((t.type === 'pay' || t.type === 'recv') && ledItem(t)?.name === ledTitle(t, f)) ? '' : ` · ${ledFrom(t)}`}${abs ? ' · รวมในยอดที่ติ๊กแล้ว' : ''}</span></div>
+                        <span class="l-from"><i class="l-dot ${t.kind} ${t.type}"></i><span>${ledFrom(t)}</span></span>
+                        <div class="l-right"><b class="l-amt num">${amt}</b><span class="l-bal num">${b === undefined ? '—' : `<em>เหลือ </em>${fmt(b)}`}</span></div>
                     </div>`;
             });
             if (list.length > ledLimit) html += `<button type="button" class="btn btn-ghost btn-sm more-btn" data-led-more>แสดงเพิ่ม (อีก ${list.length - ledLimit} รายการ)</button>`;
             $('ledTable').innerHTML = html;
             let fi = 0, fo = 0;
-            list.forEach(t => { const f = ledFlow(t); f > 0 ? fi += f : fo -= f; });
+            list.filter(cash).forEach(t => { const f = ledFlow(t); f > 0 ? fi += f : fo -= f; });
             $('ledFoot').innerHTML = `<div><span>รวมเงินเข้า</span><b class="green">+${fmt(fi)}</b></div><div><span>รวมเงินออก</span><b class="red">−${fmt(fo)}</b></div><div class="t"><span>สุทธิ</span><b class="${fi - fo < 0 ? 'red' : 'green'}">${signed(fi - fo)} ฿</b></div>`;
         }
 
-        $('ledAdd').addEventListener('click', () => openAdj());
+        function openLedEntry(id) {
+            const t = appData.ledger.find(x => x.id === id); if (!t) return;
+            if (t.type === 'adj') { openAdj({ editId: id }); return; }
+            if (t.type === 'spend' || t.type === 'earn') { openEntry({ editId: id }); return; }
+            if (t.type === 'open') { openWallet(); return; }
+            if (t.type === 'loan') { showPage('loans'); toast('แก้ไข/ยกเลิกการจ่ายค่างวดได้ที่ตารางงวดในหน้าผ่อนชำระ'); return; }
+            // ติ๊กรับ/จ่าย → ไปที่รายการนั้นในหน้าภาพรวม
+            const it = ledItem(t);
+            if (!it) { toast('รายการนี้ถูกลบไปแล้ว — ยอดที่รับ/จ่ายยังนับอยู่ในยอดคงเหลือ'); return; }
+            if (selectedMonth() !== t.month) { picker.value = t.month; updateUI(); }
+            showPage('overview');
+            requestAnimationFrame(() => document.querySelectorAll(`[data-id="${CSS.escape(it.id)}"]`).forEach(el => { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }));
+            toast(`แตะติ๊กออกที่ “${it.name}” ถ้า${t.type === 'recv' ? 'ยังไม่ได้รับเงิน' : 'ยังไม่ได้จ่าย'}`);
+        }
+
+        $('ledAdd').addEventListener('click', () => openEntry());
         $('ledTable').addEventListener('click', (e) => {
-            if (e.target.closest('[data-led-add]')) { openAdj(); return; }
+            if (e.target.closest('[data-led-add]')) { openEntry(); return; }
             if (e.target.closest('[data-led-more]')) { ledLimit += 200; renderLedTable(false); return; }
-            const r = e.target.closest('[data-led]'); if (r) openAdj({ editId: r.dataset.led });
+            const r = e.target.closest('[data-led]'); if (r) openLedEntry(r.dataset.led);
         });
-        $('ledTable').addEventListener('keydown', (e) => { const r = e.target.closest('[data-led]'); if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openAdj({ editId: r.dataset.led }); } });
+        $('ledTable').addEventListener('keydown', (e) => { const r = e.target.closest('[data-led]'); if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openLedEntry(r.dataset.led); } });
         $('ledFilter').addEventListener('click', (e) => {
             const b = e.target.closest('[data-f]'); if (!b) return;
             ledFilterSel = b.dataset.f;
@@ -5706,27 +6330,174 @@
             renderLedTable(true);
         });
         $('ledQ').addEventListener('input', (e) => { ledQuery = e.target.value; renderLedTable(false); });
+        $('ledRange').addEventListener('click', (e) => {
+            const b = e.target.closest('[data-r]'); if (!b || b.dataset.r === ledRange) return;
+            ledRange = b.dataset.r; safeSet('smart_expense_ledrange', ledRange); ledLimit = 120;
+            renderLedTable(true);
+        });
         $('ledDayChip').addEventListener('click', (e) => { if (e.target.closest('[data-clear-day]')) { ledDay = ''; renderLedger(false); } });
-        const pickLedDay = (col) => { ledDay = ledDay === col.dataset.key ? '' : col.dataset.key; renderLedger(false); renderLedTable(true); };
+        const pickLedDay = (col) => { ledDay = ledDay === col.dataset.key ? '' : col.dataset.key; if (ledDay && ledRange === 'all') { ledRange = 'month'; safeSet('smart_expense_ledrange', ledRange); } renderLedger(false); };
         $('ledChart').addEventListener('click', (e) => { const c = e.target.closest('[data-day]'); if (c) pickLedDay(c); });
         $('ledChart').addEventListener('keydown', (e) => { const c = e.target.closest('[data-day]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickLedDay(c); } });
 
         // ดาวน์โหลดตารางของเดือนเป็น CSV (เปิดใน Excel ได้ภาษาไทยถูกต้อง)
         $('ledCsv').addEventListener('click', () => {
-            const month = selectedMonth(), all = ledOfMonth(month), bal = ledBalances(all);
-            if (!all.length) { toast('ยังไม่มีรายการในเดือนนี้'); return; }
+            const isAll = ledRange === 'all', month = selectedMonth(), all = isAll ? appData.ledger : ledOfMonth(month), bal = ledBalAll(), { absorbed } = cashPred();
+            if (!all.length) { toast('ยังไม่มีรายการ'); return; }
             const q = (v) => `"${String(v).replace(/"/g, '""')}"`;
-            const rows = [['วันที่', 'หมวด', 'จากรายการ', 'ค่าอะไร', 'เงินเข้า', 'เงินออก', 'คงเหลือของรายการ']];
-            all.slice().sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)).forEach(t => {
+            const rows = [['วันที่', 'ประเภท', 'รายการ / ค่าอะไร', 'จากรายการ', 'เงินเข้า', 'เงินออก', 'คงเหลือ', 'หมายเหตุ']];
+            all.slice().sort((a, b) => a.date.localeCompare(b.date) || (a.at - b.at) || a.id.localeCompare(b.id)).forEach(t => {
                 const f = ledFlow(t);
-                rows.push([t.date, kindTxt(t.kind), ledItem(t)?.name || t.name, t.note, f > 0 ? f : '', f < 0 ? -f : '', bal.get(t.id) ?? '']);
+                rows.push([t.date, ledTypeTxt(t), ledTitle(t, f), ledFrom(t).replace(/<[^>]+>/g, ''), f > 0 ? f : '', f < 0 ? -f : '', bal.get(t.id) ?? '', t.type === 'open' ? `ยอด ${t.amount}` : absorbed(t) ? 'รวมในยอดที่ติ๊กแล้ว' : '']);
             });
             const blob = new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
             const url = URL.createObjectURL(blob), a = document.createElement('a');
-            a.href = url; a.download = `รายรับรายจ่าย-${month}.csv`;
+            a.href = url; a.download = `รายรับรายจ่าย-${isAll ? 'ทั้งหมด' : month}.csv`;
             document.body.appendChild(a); a.click(); a.remove();
             setTimeout(() => URL.revokeObjectURL(url), 2000);
             toast('ดาวน์โหลดตารางรายรับรายจ่ายแล้ว');
+        });
+
+        // ================= บันทึกรายจ่าย / รายรับอื่น ๆ (นอกจากค่าใช้จ่ายประจำ) =================
+        const ENT_TXT = {
+            out: { type: 'spend', sign: '−', title: 'บันทึกรายจ่าย', sub: 'หักออกจากยอดคงเหลือ', what: 'จ่ายอะไร', how: 'ราคาเท่าไหร่', ph: 'เช่น ค่าข้าว, ค่าเดินทาง', name: 'รายจ่ายอื่น ๆ' },
+            in: { type: 'earn', sign: '+', title: 'บันทึกรายรับ', sub: 'บวกเข้ายอดคงเหลือ', what: 'ได้เงินจากอะไร', how: 'ได้มาเท่าไหร่', ph: 'เช่น โบนัส, ได้เงินคืน', name: 'รายรับอื่น ๆ' }
+        };
+        let ent = null; // { dir: 'out' | 'in', editId }
+        const entAmt = () => { const v = parseAmt($('entAmount').value); return isNaN(v) ? 0 : Math.abs(v); };
+        function openEntry({ dir = 'out', editId = null } = {}) {
+            const t = editId ? appData.ledger.find(x => x.id === editId) : null;
+            if (t) dir = t.type === 'earn' ? 'in' : 'out';
+            ent = { dir, editId: t ? t.id : null };
+            $('entAmount').value = t ? fmt(Math.abs(t.amount)) : '';
+            $('entNote').value = t ? t.note : '';
+            setTDate($('entDate'), t ? t.date : todayKey());
+            $('entDelete').classList.toggle('hide', !t);
+            $('entAfter')._v = undefined;
+            renderEntry();
+            openSheet('entryModal');
+            $('entryModal').querySelector('.sheet').scrollTop = 0;
+        }
+        function renderEntry() {
+            if (!ent) return;
+            const T = ENT_TXT[ent.dir], amt = entAmt(), flow = ent.dir === 'out' ? -1 : 1;
+            const editing = ent.editId ? appData.ledger.find(x => x.id === ent.editId) : null;
+            $('entIco').className = `adj-ico ${ent.dir === 'out' ? 'exp' : 'inc'}`;
+            $('entIco').textContent = T.sign;
+            $('entTitle').textContent = editing ? `แก้ไข${T.title.replace('บันทึก', '')}` : T.title;
+            $('entSub').textContent = T.sub;
+            $('entNoteLbl').innerHTML = `${T.what} <i>· แตะเพื่อเลือก หรือพิมพ์เอง</i>`;
+            $('entAmtLbl').textContent = T.how;
+            $('entNote').placeholder = T.ph;
+            $('entSign').textContent = T.sign;
+            document.querySelectorAll('#entDir button').forEach(b => b.classList.toggle('on', b.dataset.type === ent.dir));
+            $('entForm').classList.toggle('out', ent.dir === 'out');
+            $('entForm').classList.toggle('in', ent.dir === 'in');
+            // ยอดคงเหลือ ก่อน → หลังบันทึก (แก้ไข: ไม่นับยอดเดิมของรายการนี้)
+            const w = wallet();
+            const counted = editing && w.flows.includes(editing);
+            const now = w.balance - (counted ? ledFlow(editing) : 0);
+            $('entNow').textContent = `${fmt(now)} ฿`;
+            const after = now + flow * amt, afterEl = $('entAfter');
+            if (afterEl._v === undefined) { afterEl._v = after; afterEl.innerHTML = `${fmt(after)} ฿`; } else countTo(afterEl, after, v => `${fmt(v)} ฿`);
+            afterEl.classList.toggle('neg', after < 0);
+            $('entFlow').classList.toggle('down', amt > 0 && flow < 0);
+            $('entFlow').classList.toggle('up', amt > 0 && flow > 0);
+            $('entSubmit').innerHTML = `${ICON_CHECK}${editing ? 'บันทึกการแก้ไข' : 'บันทึก'}${amt ? ` <span class="num">${T.sign}${fmt(amt)} ฿</span>` : ''}`;
+            // ค่าอะไร: ที่ใช้บ่อย/ล่าสุด + ตัวเลือกพร้อมใช้
+            const note = $('entNote').value.trim();
+            $('entEmoji').textContent = ledEmoji(note, flow);
+            const freq = new Map();
+            appData.ledger.forEach(t => { if (t.note && t.type !== 'open' && t.type !== 'recv' && t.type !== 'pay' && t.type !== 'loan' && Math.sign(ledFlow(t)) === flow) freq.set(t.note, (freq.get(t.note) || 0) + 1 + (t.at || 0) / 1e14); });
+            const recent = [...freq.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 6);
+            const notes = [...new Set([...recent, ...NOTE_PRESETS[ent.dir]])].slice(0, 12);
+            $('entNotes').innerHTML = notes.map(n => `<button type="button" class="nchip ${n === note ? 'on' : ''} ${recent.includes(n) ? 'recent' : ''}" data-note="${esc(n)}"><span>${ledEmoji(n, flow)}</span>${esc(n)}</button>`).join('');
+        }
+        $('entDir').addEventListener('click', (e) => { const b = e.target.closest('[data-type]'); if (b && ent && ent.dir !== b.dataset.type) { ent.dir = b.dataset.type; renderEntry(); } });
+        $('entQuick').addEventListener('click', (e) => {
+            const b = e.target.closest('[data-add]'); if (!b) return;
+            const add = Number(b.dataset.add);
+            $('entAmount').value = add ? fmt(entAmt() + add) : '';
+            renderEntry();
+        });
+        $('entAmount').addEventListener('input', renderEntry);
+        $('entAmount').addEventListener('focus', () => { const v = entAmt(); $('entAmount').value = v ? String(v) : ''; });
+        $('entAmount').addEventListener('blur', () => { const v = entAmt(); $('entAmount').value = v ? fmt(v) : ''; });
+        $('entNote').addEventListener('input', renderEntry);
+        $('entNote').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !entAmt()) { e.preventDefault(); $('entAmount').focus(); } });
+        $('entNotes').addEventListener('click', (e) => {
+            const b = e.target.closest('[data-note]'); if (!b) return;
+            $('entNote').value = $('entNote').value.trim() === b.dataset.note ? '' : b.dataset.note;
+            renderEntry();
+            $('entEmoji').animate?.([{ transform: 'scale(.5) rotate(-20deg)' }, { transform: 'scale(1.25)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' });
+            if ($('entNote').value && !entAmt()) setTimeout(() => $('entAmount').focus(), 60); // เลือกค่าอะไรแล้ว → กรอกราคาต่อเลย
+        });
+        $('entForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!ent) return;
+            const amt = entAmt(), T = ENT_TXT[ent.dir];
+            if (!amt) { toast(`กรุณากรอก${T.how.replace('เท่าไหร่', '')}`); $('entAmount').focus(); return; }
+            const date = DATE_RE.test($('entDate').value) ? $('entDate').value : todayKey();
+            const note = cleanName($('entNote').value) || T.name;
+            const old = ent.editId ? appData.ledger.find(x => x.id === ent.editId) : null;
+            const entry = { type: T.type, kind: LED_TYPE_KIND[T.type], ref: '', name: T.name, month: date.slice(0, 7), date, amount: amt, note };
+            if (old && old.type === T.type) Object.assign(old, entry);
+            else {
+                // ประเภทเปลี่ยน → id ใหม่ (id บอกประเภท) แต่คงเวลาที่บันทึกเดิมไว้
+                const at = old ? old.at : Date.now();
+                if (old) appData.ledger = appData.ledger.filter(x => x !== old);
+                appData.ledger.push({ id: ledId(T.type, at), at, ...entry });
+            }
+            burstAt($('entSubmit'), ent.dir === 'in' ? 16 : 10);
+            saveData();
+            closeSheet('entryModal');
+            updateUI();
+            const w = wallet();
+            toast(`${note} ${T.sign}${fmt(amt)} ฿ ✓ · คงเหลือ ${fmt(w.balance)} ฿`);
+            ent = null;
+        });
+        $('entDelete').addEventListener('click', async () => {
+            const t = ent?.editId ? appData.ledger.find(x => x.id === ent.editId) : null; if (!t) return;
+            const keep = { ...ent };
+            closeSheet('entryModal');
+            if (!(await confirmDialog('ลบรายการนี้?', `${t.note} ${t.type === 'earn' ? '+' : '−'}${fmt(t.amount)} ฿ · ${dateTitle(t.date)}`, 'ลบรายการ'))) { ent = keep; openSheet('entryModal'); return; }
+            appData.ledger = appData.ledger.filter(x => x.id !== t.id);
+            saveData(); updateUI();
+            toast('ลบรายการแล้ว — ยอดคงเหลือกลับคืนแล้ว');
+        });
+        document.addEventListener('click', (e) => { const b = e.target.closest('[data-entry]'); if (b) openEntry({ dir: b.dataset.entry }); });
+        $('fab').addEventListener('click', () => openEntry());
+        // หน้าภาพรวม: ซ่อนปุ่มลอยเมื่อเห็นปุ่ม “บันทึกรายจ่าย” ในการ์ดยอดเงินอยู่แล้ว
+        if ('IntersectionObserver' in window) new IntersectionObserver(([en]) => document.body.classList.toggle('acts-in-view', en.isIntersecting)).observe(document.querySelector('.wl-acts'));
+
+        // ================= ตั้งยอดเงินคงเหลือ (กรอกเอง) =================
+        function openWallet() {
+            const w = wallet();
+            $('wmAmount').value = w.set ? fmt(w.balance) : '';
+            $('wmNow').innerHTML = w.set
+                ? `ยอดตามแอปตอนนี้ <b>${fmt(w.balance)} ฿</b> · ตั้งยอดล่าสุด ${fmt(w.opening)} ฿ เมื่อ ${dateTitle(w.open.date)}`
+                : 'ยังไม่เคยตั้งยอด — กรอกยอดเงินที่มีอยู่จริง (เงินสด + บัญชีที่ใช้จ่าย) แล้วแอปจะนับต่อจากนี้';
+            openSheet('walletModal');
+        }
+        $('wmForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const v = parseAmt($('wmAmount').value);
+            if (isNaN(v)) { toast('กรุณากรอกยอดเงินที่มีตอนนี้'); $('wmAmount').focus(); return; }
+            setOpening(Math.round(v * 100) / 100);
+            saveData(); closeSheet('walletModal'); updateUI();
+            burstAt($('netAmount'), 18);
+            toast(`ตั้งยอดเงินคงเหลือ ${fmt(v)} ฿ แล้ว ✓ · นับต่อจากนี้`);
+        });
+        $('walletEdit').addEventListener('click', openWallet);
+        $('walletSetup').addEventListener('click', openWallet);
+
+        // ซ่อน / แสดงการ์ดเลือกยอดที่นำมาคิด (จำไว้ในเครื่องนี้)
+        const TILES_KEY = 'smart_expense_tiles_hidden';
+        function setTilesHidden(h) { $('balSide').classList.toggle('collapsed', h); $('balToggle').setAttribute('aria-expanded', String(!h)); }
+        setTilesHidden(safeGet(TILES_KEY) === '1');
+        $('balToggle').addEventListener('click', () => {
+            const h = !$('balSide').classList.contains('collapsed');
+            safeSet(TILES_KEY, h ? '1' : '0'); setTilesHidden(h);
         });
 
         // ================= Effects =================
@@ -5820,7 +6591,7 @@
             const act = {
                 ArrowLeft: () => changeMonth(-1), ArrowRight: () => changeMonth(1),
                 KeyN: () => { showPage('overview'); $('fixedName').focus(); }, KeyI: () => { showPage('overview'); $('incomeName').focus(); },
-                KeyR: () => doRefresh(), KeyT: () => $('themeBtn').click(),
+                KeyE: () => openEntry(), KeyR: () => doRefresh(), KeyT: () => $('themeBtn').click(),
                 Digit1: () => showPage(PAGES[0]), Digit2: () => showPage(PAGES[1]), Digit3: () => showPage(PAGES[2]), Digit4: () => showPage(PAGES[3])
             }[e.key === 'ArrowLeft' || e.key === 'ArrowRight' ? e.key : e.code];
             if (act) { e.preventDefault(); act(); }

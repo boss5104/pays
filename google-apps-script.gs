@@ -33,7 +33,12 @@ const LOAN_PAY_HEADERS = ['รายการผ่อน', 'งวดที่'
 const SAV_ACC_HEADERS = ['ฝากเงินอะไร (บัญชี / เป้าหมาย)', 'ไอคอน', 'เป้าหมาย (บาท)', 'หมายเหตุ', 'id', 'ประเภทเงินฝาก', 'ฝากต่อเดือน (บาท)'];
 const SAV_TX_HEADERS = ['วันที่', 'ประเภท', 'บัญชี', 'จำนวนเงิน (บาท)', 'หมายเหตุ', 'id', 'id บัญชี'];
 // ปรับยอด: + เพิ่ม / − ลด จากยอดของรายการ (เช่น เงินเดือน −120 ค่าข้าว) · เงินเข้า-ออก: + เงินเข้า / − เงินออก
-const LEDGER_HEADERS = ['วันที่', 'หมวด', 'จากรายการ', 'ค่าอะไร / หมายเหตุ', 'ปรับยอด (บาท)', 'เงินเข้า-ออก (บาท)', 'เดือน (ปปปป-ดด)', 'id', 'id รายการ'];
+const LEDGER_HEADERS = ['วันที่', 'หมวด', 'จากรายการ', 'ค่าอะไร / หมายเหตุ', 'ปรับยอด (บาท)', 'เงินเข้า-ออก (บาท)', 'เดือน (ปปปป-ดด)', 'id', 'id รายการ', 'ประเภท', 'เวลาบันทึก'];
+// ประเภทรายการรับ-จ่าย (v9) — แอปอ่านประเภทจาก id ได้ด้วย คอลัมน์นี้มีไว้ให้อ่านในชีตง่ายขึ้น
+const LEDGER_TYPES = { adj: 'ปรับยอด', open: 'ตั้งยอดเงินคงเหลือ', recv: 'รับเงิน (ติ๊กรายรับ)', pay: 'จ่ายค่าใช้จ่าย', loan: 'จ่ายค่างวด', spend: 'รายจ่ายอื่น ๆ', earn: 'รายรับอื่น ๆ' };
+// ก่อนเขียนทับแผ่นงานที่แถวลดลงมาก จะคัดลอกแผ่นงานเดิมเก็บไว้ (ซ่อนอยู่ ชื่อขึ้นต้นด้วย "สำรอง ") เก็บล่าสุด 10 ชุด
+const BACKUP_PREFIX = 'สำรอง ';
+const BACKUP_KEEP = 10;
 const DATA_SHEETS = [FIXED_SHEET, INCOME_SHEET, LOAN_SHEET, LOAN_PAY_SHEET, SAV_ACC_SHEET, SAV_TX_SHEET, LEDGER_SHEET];
 // แอปใช้ตรวจว่าเป็นโค้ดเวอร์ชันใหม่
 //   v2: ช่องติ๊ก "ใช้แล้ว" ของรายรับ + อัปเดตอัตโนมัติ · v3: ผ่อนชำระ + เงินฝาก
@@ -41,7 +46,9 @@ const DATA_SHEETS = [FIXED_SHEET, INCOME_SHEET, LOAN_SHEET, LOAN_PAY_SHEET, SAV_
 //   v5: ผ่อน — ค่างวดงวดแรก (ต่างจากงวดอื่นได้) · v6: ลงจ่ายแยกรายงวด
 //   v7: ตารางรายรับรายจ่าย (ปรับยอด +/− ของรายรับ/ค่าใช้จ่าย พร้อมระบุค่าอะไร)
 //   v8: ซิงก์เร็วขึ้น — เก็บเวลาแก้ไขแยกตามหมวด แอปโหลด/บันทึกเฉพาะหมวดที่เปลี่ยน ไม่ต้องอ่าน-เขียนทุกแผ่นงานทุกครั้ง
-const VERSION = 8;
+//   v9: ยอดเงินคงเหลือ — รายการรับ-จ่ายมีประเภท (ตั้งยอด · รับเงิน · จ่าย · รายจ่ายอื่น ๆ) + เวลาบันทึก
+//       และสำรองแผ่นงานอัตโนมัติก่อนเขียนทับ ถ้าข้อมูลลดลงมาก (กันข้อมูลหาย)
+const VERSION = 9;
 
 // หมวดข้อมูล → แผ่นงานที่เกี่ยวข้อง (แอปขอโหลด/บันทึกเป็นหมวด)
 const SECTIONS = {
@@ -220,15 +227,20 @@ function readSav_(ss, tz) {
 
 function readLedger_(ss, tz) {
   // ---- รายรับรายจ่าย (ปรับยอด +/−) ----
+  const typeByLabel = {};
+  Object.keys(LEDGER_TYPES).forEach(function (k) { typeByLabel[LEDGER_TYPES[k]] = k; });
   return readRows_(getSheet_(ss, LEDGER_SHEET, LEDGER_HEADERS), LEDGER_HEADERS.length, 7)
     .map(function (r) {
       const date = toDate_(r.v[0], tz);
+      const label = String(r.v[9] || '').trim();
       return {
         id: r.id, date: date, kind: String(r.v[1]).trim() === 'ค่าใช้จ่าย' ? 'exp' : 'inc', name: String(r.v[2] || '').trim(),
-        note: String(r.v[3] || '').trim(), amount: toNum_(r.v[4]), month: toMonth_(r.v[6], tz) || date.slice(0, 7), ref: String(r.v[8] || '').trim()
+        note: String(r.v[3] || '').trim(), amount: toNum_(r.v[4]), month: toMonth_(r.v[6], tz) || date.slice(0, 7), ref: String(r.v[8] || '').trim(),
+        type: typeByLabel[label] || (LEDGER_TYPES[label] ? label : ''), at: toNum_(r.v[10])
       };
     })
-    .filter(function (x) { return x.amount && x.date && (x.ref || x.name); });
+    // ยอดตั้งต้นเป็น 0 ได้ (ประเภท ตั้งยอดเงินคงเหลือ)
+    .filter(function (x) { return (x.amount || x.type === 'open') && x.date && (x.ref || x.name); });
 }
 
 // เขียนเฉพาะหมวดที่ส่งมา (หมวดที่ไม่ได้ส่งมา = ไม่เปลี่ยน ไม่แตะแผ่นงาน)
@@ -305,11 +317,12 @@ function writeAll_(ss, data) {
     const ledRows = data.ledger.map(function (t) {
       const amt = toNum_(t.amount), exp = t.kind === 'exp';
       const date = String(t.date || '');
-      return [date, exp ? 'ค่าใช้จ่าย' : 'รายรับ', String(t.name || ''), String(t.note || ''), amt, exp ? -amt : amt,
-        String(t.month || date.slice(0, 7)), String(t.id || Utilities.getUuid()), String(t.ref || '')];
+      const type = LEDGER_TYPES[t.type] ? t.type : 'adj';
+      return [date, exp ? 'ค่าใช้จ่าย' : 'รายรับ', String(t.name || ''), String(t.note || ''), amt, type === 'open' ? 0 : (exp ? -amt : amt),
+        String(t.month || date.slice(0, 7)), String(t.id || Utilities.getUuid()), String(t.ref || ''), LEDGER_TYPES[type], toNum_(t.at) || ''];
     });
     ledRows.sort(function (a, b) { return a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0; }); // ใหม่สุดอยู่บน
-    writeTable_(getSheet_(ss, LEDGER_SHEET, LEDGER_HEADERS), LEDGER_HEADERS.length, ledRows, { textCols: [1, 2, 3, 4, 7, 8, 9], moneyCol: [5, 6] });
+    writeTable_(getSheet_(ss, LEDGER_SHEET, LEDGER_HEADERS), LEDGER_HEADERS.length, ledRows, { textCols: [1, 2, 3, 4, 7, 8, 9, 10], moneyCol: [5, 6] });
     written.push('ledger');
   }
 
@@ -322,7 +335,7 @@ function getSheet_(ss, name, headers) {
   let sh = ss.getSheetByName(name);
   if (!sh) sh = ss.insertSheet(name);
   // สร้างหัวตาราง (หรือเติมหัวคอลัมน์ใหม่ให้ชีตที่สร้างด้วยโค้ดเวอร์ชันเก่า)
-  if (headers && (sh.getLastRow() === 0 || sh.getRange(1, headers.length).getValue() === '')) {
+  if (headers && (sh.getLastRow() === 0 || sh.getRange(1, headers.length).getValue() === '' || sh.getRange(1, headers.length).getValue() !== headers[headers.length - 1])) {
     sh.getRange(1, 1, 1, headers.length)
       .setValues([headers])
       .setFontWeight('bold')
@@ -363,6 +376,8 @@ function readValues_(sh, width) {
 
 function writeTable_(sh, width, rows, opt) {
   const last = sh.getLastRow();
+  // ข้อมูลลดลงมาก (เช่น เครื่องที่ข้อมูลไม่ครบส่งมาทับ) → สำรองแผ่นงานเดิมไว้ก่อน
+  if (last - 1 >= 5 && rows.length < (last - 1) * 0.6) backupSheet_(sh);
   if (last > 1) {
     const old = sh.getRange(2, 1, last - 1, width);
     old.clearContent();
@@ -375,6 +390,18 @@ function writeTable_(sh, width, rows, opt) {
   if (opt.checkCol) sh.getRange(2, opt.checkCol, n, 1).insertCheckboxes(); // ต้องใส่ก่อน setValues
   sh.getRange(2, 1, n, width).setValues(rows);
   sh.autoResizeColumns(1, width);
+}
+
+function backupSheet_(sh) {
+  try {
+    const ss = sh.getParent();
+    const name = BACKUP_PREFIX + sh.getName() + ' ' + Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd HH:mm:ss');
+    const copy = sh.copyTo(ss).setName(name.slice(0, 99));
+    copy.hideSheet();
+    const olds = ss.getSheets().filter(function (x) { return x.getName().indexOf(BACKUP_PREFIX) === 0; })
+      .sort(function (a, b) { return a.getName() < b.getName() ? 1 : -1; });
+    olds.slice(BACKUP_KEEP).forEach(function (x) { ss.deleteSheet(x); });
+  } catch (err) { /* สำรองไม่สำเร็จไม่ให้กระทบการบันทึก */ }
 }
 
 function getUpdatedAt_(ss) {
